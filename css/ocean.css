@@ -141,7 +141,6 @@ main:has(> .view.active > .contact) ~ .newsletter .sea{ display:none; }
   30%{ transform:translate(var(--x), -32vh); } 60%{ transform:translate(calc(var(--x) * -1), -66vh); opacity:.9; }
   100%{ transform:translate(var(--x), -112vh); opacity:0; }
 }
-.bubble.pop{ position:fixed; z-index:130; pointer-events:none; }
 
 @media (max-width: 900px){
   [data-theme="teal"] .hero{ padding-bottom:150px; }

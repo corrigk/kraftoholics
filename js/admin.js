@@ -702,7 +702,7 @@ const THEMES = [
   { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look.", swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] },
   { id:"teal", name:"Teal Ocean", desc:"The logo floats in rolling waves, bubbles drift up, and the tide washes over a sandy shore.", swatches:["#EAF5F4","#17747C","#F5E6C8","#143C44"] },
   { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones.", swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] },
-  { id:"winter", name:"Winter", desc:"Icy blues, frost white and a cranberry accent.", swatches:["#EDF1F5","#3B6E91","#C65B5B","#1E2A38"] }
+  { id:"winter", name:"Winter", desc:"Snow falls over evergreen hills, the logo hangs like an ornament, and frost creeps over the photos.", swatches:["#EEF3F8","#2F6185","#B4414A","#1B2A3D"] }
 ];
 let currentTheme = "classic";
 let savedTheme = "classic";

@@ -3,24 +3,9 @@
    Adds the waves, jumping fish, shells and bubbles. Purely
    decorative: hidden from screen readers, never blocks clicks, and
    does nothing unless the "teal" theme is on. Styles: css/ocean.css
+   Needs scene.js first.
 ============================================================ */
 (function(){
-  const root = document.documentElement;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const still = () => reduced.matches || root.dataset.motion === "off";
-  const isOn = () => root.dataset.theme === "teal";
-  let added = [];
-
-  function add(parent, tag, className, html = "", first = false){
-    const el = document.createElement(tag);
-    el.className = className;
-    el.setAttribute("aria-hidden", "true");
-    el.innerHTML = html;
-    first ? parent.prepend(el) : parent.append(el);
-    added.push(el);
-    return el;
-  }
-
   /* ---------------- LINE ART, in the logo's pen style ---------------- */
   const pen = `fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"`;
   const FISH = `<g ${pen} stroke-width="1.5"><path fill="#DDF3F0" d="M4 15C14 3 32 2 45 9l11-7c-2 8-2 16 0 25l-11-7C32 28 14 27 4 15Z" transform="matrix(-1 0 0 1 60 0)"/><path d="M44 8c-4 4-4 10 0 14M36 9c2 4 2 8 0 12M30 8c2 5 2 9 0 14M24 9c2 4 2 8 0 12M8 7l8 5M8 23l8-5"/></g><circle cx="49" cy="13" r="1.500" fill="currentColor"/>`;
@@ -58,9 +43,7 @@
   // [art, distance across, distance down the sand, width, tilt]
   const SHELLS = [[starfish, 9, 166, 62, -14], [sandDollar, 36, 196, 38, 10], [scallop, 63, 172, 50, 16], [starfish, 90, 196, 36, 22]];
 
-  function fill(){
-    if(added.length || !isOn()) return;
-
+  function build(add, still){
     const banner = document.querySelector(".impact-banner");
     if(banner) add(banner, "div", "sea", WAVES + `<svg class="leap" viewBox="0 0 60 30">${FISH}</svg>`, true);
 
@@ -86,7 +69,7 @@
         `<svg class="shell" viewBox="-46 -46 92 92" width="${w}" height="${w}" style="left:${x}%;top:${y}px;transform:translate(-50%,-50%) rotate(${tilt}deg)">${art()}</svg>`).join(""), true);
     }
 
-    if(!still()){
+    if(!still){
       const count = innerWidth < 720 ? 8 : 16;
       add(document.body, "div", "", Array.from({ length:count }, (_, i) => {
         // Mostly up the sides, clear of the words.
@@ -96,32 +79,6 @@
       }).join("")).id = "bubbles";
     }
   }
-  function drain(){ added.forEach(el => el.remove()); added = []; }
 
-  // Bubbles race from the button to the cart when something is added.
-  let lastPointer = null;
-  function splash(){
-    const cart = document.getElementById("cartBtn")?.getBoundingClientRect();
-    if(!isOn() || still() || !cart) return;
-    const from = lastPointer || { x:innerWidth / 2, y:innerHeight / 2 };
-    const dx = cart.left + cart.width / 2 - from.x, dy = cart.top + cart.height / 2 - from.y;
-    for(let i = 0; i < 12; i++){
-      const b = document.createElement("i"), size = 8 + Math.random() * 18, side = Math.random() * 160 - 80;
-      b.className = "bubble pop";
-      b.style.cssText = `left:${from.x - size/2}px;top:${from.y - size/2}px;width:${size}px;height:${size}px`;
-      document.body.appendChild(b);
-      b.animate([
-        { transform:"scale(.2)", opacity:0 },
-        { transform:`translate(${side}px,${-30 - Math.random() * 90}px)`, opacity:1, offset:.35 },
-        { transform:`translate(${dx}px,${dy}px) scale(.4)`, opacity:0 }
-      ], { duration:1000 + i * 80, easing:"cubic-bezier(.4,0,.3,1)" }).finished.finally(() => b.remove());
-    }
-  }
-
-  addEventListener("pointerdown", e => { lastPointer = { x:e.clientX, y:e.clientY }; }, { passive:true });
-  document.addEventListener("kh:added-to-cart", splash);
-  const refresh = () => { drain(); fill(); };
-  new MutationObserver(refresh).observe(root, { attributes:true, attributeFilter:["data-theme", "data-motion"] });
-  reduced.addEventListener("change", refresh);
-  fill();
+  khScene({ theme:"teal", build, burst:{ className:"bubble" } });
 })();
