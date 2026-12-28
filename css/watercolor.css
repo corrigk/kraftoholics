@@ -1,0 +1,114 @@
+/* ============================================================
+   WATERCOLOR STUDIO THEME
+   Wet paint blooms across clean paper. The logo sits in a fresh
+   wash, and every page ends at the paint box.
+   Only applies while <html data-theme="watercolor">. js/watercolor.js
+   adds the washes, brushes and paint box; this file styles them.
+============================================================ */
+
+:root[data-theme="watercolor"]{
+  --paper:#FDFBF6; --paper-soft:#FFFFFF;
+  --ink:#2B2E4C; --ink-soft:#606384;
+  --moss:#3D6BA6; --moss-dark:#2B4D7C;
+  --ochre:#EE9FAF; --ochre-soft:#FCE6E4;
+  --blush:#D3E5F2; --line:#E2DFE4;
+  --shadow:0 12px 30px rgba(43,46,76,.1);
+  --blue:#5B9BD0; --rose:#E98CA5; --sun:#F6C755; --sage:#7DB891; --violet:#9684CF; --indigo:#2F4A86;
+}
+[data-theme="watercolor"] body{ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .35 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.32'/%3E%3C/svg%3E") var(--paper); }
+[data-theme="watercolor"] .view{ overflow-x:clip; }
+[data-theme="watercolor"] .story{ background:none; }
+
+/* -- Hand-cut, slightly uneven edges -- */
+[data-theme="watercolor"] :is(.product-card, .review-card, .story-art, .pd-media, .mini-card, .modal-panel){ border-radius:14px 22px 12px 24px / 22px 12px 24px 14px; }
+[data-theme="watercolor"] :is(.pd-media, .mini-card, .product-media){ overflow:hidden; }
+[data-theme="watercolor"] :is(.btn, .add-btn){ border-radius:18px 8px 16px 9px / 9px 17px 8px 16px; }
+[data-theme="watercolor"] .news-form .field{ border-radius:14px 0 0 12px; }
+[data-theme="watercolor"] .news-form .btn{ border-radius:0 14px 12px 0; }
+[data-theme="watercolor"] .stock-note.low{ color:#A8405C; }
+
+/* A daub of paint, used everywhere: shape from the file, color from --c */
+.wc-wash{ position:absolute; background:var(--c); -webkit-mask:var(--shape) center/100% 100% no-repeat; mask:var(--shape) center/100% 100% no-repeat; }
+:root[data-theme="watercolor"]{ --wash-1:url("../assets/wash-1.svg"); --wash-2:url("../assets/wash-2.svg"); --wash-3:url("../assets/wash-3.svg"); --stroke:url("../assets/stroke.svg"); --edge:url("../assets/wet-edge.svg"); }
+[data-theme="watercolor"] .eyebrow::before{ width:28px; height:20px; flex-shrink:0; background:var(--rose); -webkit-mask:var(--wash-2) center/140% 170%; mask:var(--wash-2) center/140% 170%; }
+
+/* A brush stroke paints itself under the headline */
+[data-theme="watercolor"] .hero h1 em{ position:relative; display:inline-block; z-index:0; }
+[data-theme="watercolor"] .hero h1 em::after{ content:""; position:absolute; z-index:-1; left:-3%; right:-4%; bottom:-.06em; height:.5em; background:linear-gradient(90deg, var(--sun), var(--rose)); opacity:.6; -webkit-mask:var(--stroke) 0 0/100% 100%; mask:var(--stroke) 0 0/100% 100%; animation:wc-paint 1.8s cubic-bezier(.5,.1,.3,1) .5s backwards; }
+@keyframes wc-paint{ from{ clip-path:inset(0 100% 0 0); } to{ clip-path:inset(0 -5% 0 0); } }
+
+/* Color bleeds in around the piece you're looking at */
+[data-theme="watercolor"] .product-media::before, [data-theme="watercolor"] .product-media::after{ content:""; position:absolute; z-index:1; width:86%; height:86%; pointer-events:none; opacity:0; transform:scale(.3) rotate(-30deg); transition:transform 1.3s cubic-bezier(.15,.7,.25,1), opacity .7s; }
+[data-theme="watercolor"] .product-media::before{ left:-38%; top:-36%; background:var(--blue); -webkit-mask:var(--wash-1) center/100% 100%; mask:var(--wash-1) center/100% 100%; }
+[data-theme="watercolor"] .product-media::after{ right:-38%; bottom:-36%; background:var(--rose); -webkit-mask:var(--wash-3) center/100% 100%; mask:var(--wash-3) center/100% 100%; }
+[data-theme="watercolor"] .product-card:is(:hover, :focus-within) .product-media:is(*)::before, [data-theme="watercolor"] .product-card:is(:hover, :focus-within) .product-media:is(*)::after{ opacity:.95; transform:none; }
+[data-theme="watercolor"] .product-tag{ z-index:2; }
+
+/* -- Hero: the logo in a fresh wash -- */
+[data-theme="watercolor"] .hero{ position:relative; z-index:1; padding-top:110px; padding-bottom:130px; }
+[data-theme="watercolor"] .hero-art{ position:relative; }
+[data-theme="watercolor"] .hero-art img{ position:relative; z-index:1; max-width:310px; box-shadow:0 10px 34px rgba(43,46,76,.16); }
+.wc-pool{ position:absolute; left:50%; top:50%; width:0; height:0; }
+.wc-pool i{ left:var(--x); top:var(--y); width:var(--s); height:var(--s); margin:calc(var(--s) / -2); opacity:.85; animation:wc-bloom 2.6s cubic-bezier(.15,.7,.25,1) var(--w) backwards, wc-breathe var(--t) ease-in-out calc(var(--w) + 2.6s) infinite alternate; }
+@keyframes wc-bloom{ from{ transform:scale(.1) rotate(-40deg); opacity:0; } to{ transform:none; } }
+@keyframes wc-breathe{ from{ transform:none; } to{ transform:scale(1.09) rotate(9deg); } }
+
+/* Washes on the paper behind the rest of the page */
+.wc-page{ position:absolute; inset:0; z-index:-1; overflow:hidden; }
+[data-theme="watercolor"] body{ position:relative; }
+.wc-page i{ left:var(--x); top:var(--y); width:var(--s); height:var(--s); margin-left:calc(var(--s) / -2); opacity:.34; animation:wc-breathe var(--t) ease-in-out infinite alternate; }
+
+/* -- Painted bands: a wet edge, drips below -- */
+[data-theme="watercolor"] .impact-banner{ position:relative; background:none; color:#fff; padding-block:46px 42px; margin-block:-20px -6px; }
+[data-theme="watercolor"] .impact-banner > .wrap{ position:relative; z-index:1; }
+.wc-band-stroke{ position:absolute; inset:0 -2%; background:linear-gradient(90deg, var(--indigo), var(--moss) 35%, #6B5BB0 70%, #B04F78); -webkit-mask:linear-gradient(#000, #000) 0 50%/100% 52% no-repeat, var(--stroke) 0 0/100% 100%; mask:linear-gradient(#000, #000) 0 50%/100% 52% no-repeat, var(--stroke) 0 0/100% 100%; animation:wc-paint 2.2s cubic-bezier(.5,.1,.3,1) backwards; }
+[data-theme="watercolor"] .trust .wrap{ border-top:none; }
+
+[data-theme="watercolor"] .contact{ position:relative; background:linear-gradient(#3D6BA6, var(--indigo) 60%); overflow:hidden; }
+[data-theme="watercolor"] .contact > .wrap{ position:relative; z-index:1; }
+.wc-deep{ position:absolute; inset:0; overflow:hidden; }
+.wc-deep i{ left:var(--x); top:var(--y); width:var(--s); height:var(--s); margin-left:calc(var(--s) / -2); opacity:.42; animation:wc-breathe var(--t) ease-in-out infinite alternate; }
+[data-theme="watercolor"] :is(.newsletter, .wc-band){ position:relative; border:none; background:none; }
+[data-theme="watercolor"] .newsletter{ --paper-soft:#fff; padding:150px 0 90px; --ink:#fff; --ink-soft:#DDE8F6; }
+[data-theme="watercolor"] .newsletter .field{ color:#2B2E4C; border-color:#fff; }
+[data-theme="watercolor"] .newsletter .btn{ background:#2B2E4C; border-color:#2B2E4C; color:#fff; }
+[data-theme="watercolor"] .newsletter .btn:hover{ background:var(--ochre); border-color:var(--ochre); color:#2B2E4C; }
+[data-theme="watercolor"] .newsletter > .wrap{ position:relative; z-index:2; }
+.wc-sea{ position:absolute; inset:0 0 26px; }
+.wc-sea::before{ content:""; position:absolute; inset:0; background:linear-gradient(100deg, #4F8CC6, var(--moss) 40%, #7563B8 75%, #C0648C); -webkit-mask:var(--edge) 0 0/1200px 200px repeat-x, linear-gradient(#000, #000) 0 198px/100% 100% no-repeat; mask:var(--edge) 0 0/1200px 200px repeat-x, linear-gradient(#000, #000) 0 198px/100% 100% no-repeat; }
+.wc-sea b{ position:absolute; top:calc(100% - 2px); width:var(--w); height:var(--h); border-radius:0 0 99px 99px; background:var(--c); transform-origin:50% 0; animation:wc-drip var(--t) cubic-bezier(.4,0,.5,1) var(--d) infinite alternate; }
+@keyframes wc-drip{ from{ transform:scaleY(.3); } to{ transform:none; } }
+[data-theme="watercolor"] main:has(> .view.active > .contact) ~ .newsletter{ padding-top:70px; }
+main:has(> .view.active > .contact) ~ .newsletter .wc-sea::before{ -webkit-mask:none; mask:none; background:linear-gradient(var(--indigo), var(--moss)); }
+.wc-band{ height:240px; margin-top:20px; }
+.wc-band.at-bottom{ position:fixed !important; left:0; right:0; bottom:-60px; height:200px; }
+
+/* -- The paint box: footer -- */
+[data-theme="watercolor"] footer{ padding-top:48px !important; }
+[data-theme="watercolor"] .foot-note{ background:var(--ochre-soft); }
+.wc-box{ position:relative; height:150px; margin-bottom:26px; }
+.wc-box svg{ position:absolute; overflow:visible; }
+.wc-brush{ transform-origin:50% 100%; animation:wc-stir 6s ease-in-out infinite alternate; }
+@keyframes wc-stir{ from{ transform:rotate(-2deg); } to{ transform:rotate(3deg); } }
+.wc-water{ animation:wc-tint 12s ease-in-out infinite alternate; }
+@keyframes wc-tint{ 0%{ fill:#A9CFEA; } 50%{ fill:#D9B6DE; } 100%{ fill:#F3B9C4; } }
+
+/* -- Drops of paint landing on the page -- */
+#wc-drops{ position:fixed; inset:0; z-index:55; overflow:hidden; }
+#wc-drops i{ width:var(--s); height:var(--s); left:var(--x); top:var(--y); opacity:0; animation:wc-drop var(--t) ease-out var(--d) infinite; }
+@keyframes wc-drop{ 0%{ transform:scale(.05); opacity:0; } 4%{ opacity:.6; } 22%{ transform:scale(1) rotate(12deg); opacity:.5; } 60%, 100%{ transform:scale(1.12) rotate(16deg); opacity:0; } }
+
+@media (max-width: 900px){
+  [data-theme="watercolor"] .hero{ padding-top:84px; padding-bottom:90px; }
+  [data-theme="watercolor"] .hero-art{ margin-bottom:50px; }
+  [data-theme="watercolor"] .hero-art img{ width:230px; }
+  .wc-pool{ scale:.68; }
+  .wc-box{ height:120px; }
+  .wc-box .pans{ width:250px; height:auto; }
+}
+[data-motion="off"][data-theme="watercolor"] .hero h1 em::after{ animation:none; }
+[data-motion="off"][data-theme="watercolor"] .product-media:is(*)::before, [data-motion="off"][data-theme="watercolor"] .product-media:is(*)::after{ transition:none; }
+@media (prefers-reduced-motion: reduce){
+  [data-theme="watercolor"] .hero h1 em::after{ animation:none; }
+  [data-theme="watercolor"] .product-media:is(*)::before, [data-theme="watercolor"] .product-media:is(*)::after{ transition:none; }
+}

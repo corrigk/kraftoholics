@@ -13,7 +13,8 @@
   --ochre:#D8A23A; --ochre-soft:#F2E3C2;
   --blush:#D9CBEE; --line:#DAD2E6;
   --shadow:0 14px 34px rgba(68,48,102,.16);
-  --vine:#6F8F72; --leaf:#BCD0B8; --bloom:#CDB9EC; --night:#241A3A;
+  --vine:#6F8F72; --leaf:#BCD0B8; --bloom:#CDB9EC; --night:#241A3A; --dusk:#6B4E9B;
+  --petal-1:#E3D5F7; --petal-2:#A98BD6; --bloom-art:url("../assets/bloom.svg");
   --leaf-shape:26px 3px 26px 3px;
 }
 
@@ -34,13 +35,13 @@
 [data-theme="bloom"] .product-card{ position:relative; }
 [data-theme="bloom"] .product-card::after{
   content:""; position:absolute; top:-22px; right:-22px; width:104px; height:90px; z-index:1; pointer-events:none;
-  background:url("../assets/bloom.svg") center/contain no-repeat;
+  background:var(--bloom-art) center/contain no-repeat;
   transform:scale(0) rotate(-90deg); transition:transform .6s cubic-bezier(.3,1.4,.5,1);
 }
 [data-theme="bloom"] .product-card:is(:hover, :focus-within)::after{ transform:none; }
 
 /* -- Dusk: contact, newsletter and footer -- */
-[data-theme="bloom"] .contact{ background:linear-gradient(#6B4E9B, var(--night)); }
+[data-theme="bloom"] .contact{ background:linear-gradient(var(--dusk), var(--night)); }
 [data-theme="bloom"] :is(.newsletter, footer){
   --paper-soft:#33274F; --ink:#F3EDFB; --ink-soft:#BDB1D3; --line:#4A3C69; --moss:#C9B2F0;
   background:var(--night); color:var(--ink);
@@ -78,7 +79,7 @@
 }
 @keyframes mote-drift{ to{ transform:translate(var(--x), var(--y)); } }
 @keyframes mote-glow{ from{ opacity:.05; } to{ opacity:.9; } }
-.petal{ position:fixed; z-index:130; width:15px; height:20px; margin:-10px; pointer-events:none; background:linear-gradient(#E3D5F7, #A98BD6); border-radius:70% 12% 70% 30%; }
+.petal{ position:fixed; z-index:130; width:15px; height:20px; margin:-10px; pointer-events:none; background:linear-gradient(var(--petal-1), var(--petal-2)); border-radius:70% 12% 70% 30%; }
 
 @media (prefers-reduced-motion: reduce){
   .vine, .sprig > g, [data-theme="bloom"] .product-card::after{ transition:none; }

@@ -187,9 +187,6 @@ document.getElementById("productsTbody").addEventListener("click", async e => {
 });
 
 const productForm = document.getElementById("productForm");
-const pfImagePreview = document.getElementById("pfImagePreview");
-const pfImageFile = document.getElementById("pfImageFile");
-let pfExistingImageUrl = null;
 
 function openProductForm(product=null){
   productForm.classList.add("show");
@@ -204,48 +201,16 @@ function openProductForm(product=null){
   document.getElementById("pfStock").value = (product && product.stock_quantity !== null && product.stock_quantity !== undefined) ? product.stock_quantity : "";
   boxes = product ? structuredClone(product.custom_fields || []) : standardBoxes("catholic");
   renderBoxes();
-  pfExistingImageUrl = product ? product.image_url : null;
-  pfImageFile.value = "";
-  pfImagePreview.innerHTML = pfExistingImageUrl
-    ? `<img src="${escapeHtml(pfExistingImageUrl)}" alt="">`
-    : `<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.3"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-4 4-3-3-5 5"/></svg>`;
+  khPhotos.load(product);
   productForm.scrollIntoView({ behavior:"smooth", block:"start" });
 }
 function closeProductForm(){
   productForm.classList.remove("show");
   productForm.reset();
+  khPhotos.load(null);
 }
 document.getElementById("addProductBtn").addEventListener("click", () => openProductForm(null));
 document.getElementById("pfCancelBtn").addEventListener("click", closeProductForm);
-
-pfImageFile.addEventListener("change", () => {
-  const file = pfImageFile.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => { pfImagePreview.innerHTML = `<img src="${ev.target.result}" alt="">`; };
-  reader.readAsDataURL(file);
-});
-
-// Phone photos can be 15MB or more, which makes the shop slow to load.
-// This saves a web-sized copy instead.
-const PHOTO_MAX_SIDE = 1600;
-async function shrinkPhoto(file){
-  let bitmap;
-  try{ bitmap = await createImageBitmap(file); }
-  catch(e){ throw new Error("that photo can't be read. Please use a JPG or PNG"); }
-  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff"; // JPGs have no see-through areas
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  if(!blob) throw new Error("that photo couldn't be resized");
-  return blob;
-}
 
 async function uploadProductImage(file){
   const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
@@ -382,12 +347,8 @@ productForm.addEventListener("submit", async e => {
 
   try{
     const custom_fields = cleanBoxes();
-    let imageUrl = pfExistingImageUrl;
-    const file = pfImageFile.files[0];
-    if(file){
-      document.getElementById("pfUploadProgress").classList.add("show");
-      imageUrl = await uploadProductImage(await shrinkPhoto(file));
-    }
+    document.getElementById("pfUploadProgress").classList.add("show");
+    const photos = await khPhotos.save(uploadProductImage);
 
     const stockRaw = document.getElementById("pfStock").value.trim();
     const payload = {
@@ -399,14 +360,18 @@ productForm.addEventListener("submit", async e => {
       is_active: document.getElementById("pfActive").value === "true",
       stock_quantity: stockRaw === "" ? null : Math.max(0, parseInt(stockRaw, 10) || 0),
       custom_fields,
-      image_url: imageUrl
+      image_url: photos[0] || null
     };
+    // The column comes from supabase/more_photos.sql. One photo still
+    // saves without it.
+    if(photos.length > 1 || productsCache.some(p => "image_urls" in p)) payload.image_urls = photos;
 
     const id = document.getElementById("pfId").value;
     const { error } = id
       ? await supabaseClient.from("products").update(payload).eq("id", id)
       : await supabaseClient.from("products").insert(payload);
 
+    if(error && /image_urls/.test(error.message)) throw new Error("run more_photos.sql in Supabase first to use more than one photo");
     if(error) throw error;
 
     showToast(id ? "Product updated" : "Product added");
@@ -697,31 +662,53 @@ document.getElementById("copyEmailsBtn").addEventListener("click", async () => {
 /* ============================================================
    THEME
 ============================================================ */
+// Themes with several colors save as "bloom-rose". The first color is the
+// original and saves as just "bloom". The colors are in css/palettes.css.
 const THEMES = [
-  { id:"bloom", name:"Enchanted Bloom", desc:"The logo's flower grows into vines across the site, with drifting pollen and petals.", swatches:["#F4F1F8","#6B4E9B","#6F8F72","#D8A23A"] },
-  { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look.", swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] },
-  { id:"teal", name:"Teal Ocean", desc:"The logo floats in rolling waves, bubbles drift up, and the tide washes over a sandy shore.", swatches:["#EAF5F4","#17747C","#F5E6C8","#143C44"] },
-  { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones.", swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] },
-  { id:"winter", name:"Winter", desc:"Snow falls over evergreen hills, the logo hangs like an ornament, and frost creeps over the photos.", swatches:["#EEF3F8","#2F6185","#B4414A","#1B2A3D"] }
+  { id:"bloom", name:"Enchanted Bloom", desc:"The logo's flower grows into vines across the site, with drifting pollen and petals.", colors:[
+    { name:"Violet", swatches:["#F4F1F8","#6B4E9B","#6F8F72","#D8A23A"] },
+    { id:"rose", name:"Rose Garden", swatches:["#FBF1F3","#A83E64","#F2A9BF","#36142A"] },
+    { id:"buttercup", name:"Buttercup", swatches:["#FBF7E6","#F7D25C","#5B7030","#232B17"] } ] },
+  { id:"teal", name:"Ocean", desc:"The logo floats in rolling waves, bubbles drift up, and the tide washes over a sandy shore.", colors:[
+    { name:"Teal", swatches:["#EAF5F4","#17747C","#F5E6C8","#143C44"] },
+    { id:"sunset", name:"Sunset Coral", swatches:["#F3BDC4","#FF9E6B","#AF4A40","#3B1D3F"] },
+    { id:"midnight", name:"Midnight", swatches:["#0E1D38","#254F7E","#7FC4DE","#F0CE8A"] } ] },
+  { id:"winter", name:"Winter", desc:"Snow falls over evergreen hills, the logo hangs like an ornament, and frost creeps over the photos.", colors:[
+    { name:"Icy Blue", swatches:["#EEF3F8","#2F6185","#B4414A","#1B2A3D"] },
+    { id:"christmas", name:"Christmas", swatches:["#F7F3EB","#2C6145","#B3262E","#F6CF65"] },
+    { id:"twilight", name:"Lavender Twilight", swatches:["#BFB3E2","#F8DDE5","#5F5299","#A34A7C"] } ] },
+  { id:"glass", name:"Stained Glass", desc:"The logo sits in a glowing rose window, with sweeping colored light and flickering candles.", colors:[{ swatches:["#F4EEE3","#B3263F","#2F56B0","#E8B23C"] }] },
+  { id:"autumn", name:"Autumn Harvest", desc:"A leaf wreath around the logo, falling leaves, pumpkins, swaying wheat and lanterns.", colors:[{ swatches:["#FAF1E1","#A6431F","#E09A33","#2D1622"] }] },
+  { id:"starry", name:"Starry Night", desc:"The logo is a glowing moon over a chapel on the hill, with shooting stars and fireflies.", colors:[{ swatches:["#13122C","#2D2D6B","#F2CB69","#F4F0FF"] }] },
+  { id:"watercolor", name:"Watercolor Studio", desc:"Fresh paint blooms around the logo and down the page, ending at a paint box.", colors:[{ swatches:["#5B9BD0","#E98CA5","#F6C755","#9684CF"] }] },
+  { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look. No moving effects.", colors:[{ swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] }] },
+  { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones. No moving effects.", colors:[{ swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] }] }
 ];
+const themeValue = (t, color) => color.id ? `${t.id}-${color.id}` : t.id;
 let currentTheme = "classic";
 let savedTheme = "classic";
 
 function renderThemeGrid(){
-  const grid = document.getElementById("themeGrid");
-  grid.innerHTML = THEMES.map(t => `
-    <div class="theme-card ${t.id===currentTheme ? "selected" : ""}" data-theme-id="${t.id}">
-      <div class="theme-swatches">${t.swatches.map(c => `<span class="theme-swatch" style="background:${c}"></span>`).join("")}</div>
-      <h4>${t.name} ${t.id===savedTheme ? '<span class="theme-current-pill">Live</span>' : ""}</h4>
+  document.getElementById("themeGrid").innerHTML = THEMES.map(t => {
+    const picked = t.colors.find(k => themeValue(t, k) === currentTheme);
+    const live = t.colors.find(k => themeValue(t, k) === savedTheme);
+    const color = picked || live || t.colors[0];
+    return `
+    <div class="theme-card ${picked ? "selected" : ""}" data-theme-id="${themeValue(t, color)}">
+      <div class="theme-swatches">${color.swatches.map(c => `<span class="theme-swatch" style="background:${c}"></span>`).join("")}</div>
+      <h4>${t.name} ${live ? `<span class="theme-current-pill">Live${live.name ? `: ${live.name}` : ""}</span>` : ""}</h4>
       <p>${t.desc}</p>
-      <a class="link-btn" href="index.html?theme=${t.id}" target="_blank" rel="noopener">Preview</a>
-    </div>`).join("");
+      ${t.colors.length > 1 ? `<div class="theme-colors" role="group" aria-label="${t.name} colors">${t.colors.map(k =>
+        `<button type="button" data-theme-id="${themeValue(t, k)}" aria-pressed="${k === picked}">${k.name}</button>`).join("")}</div>` : ""}
+      <a class="link-btn" href="index.html?theme=${themeValue(t, color)}" target="_blank" rel="noopener">Preview${color.name ? ` ${color.name}` : ""}</a>
+    </div>`;
+  }).join("");
 }
 
 document.getElementById("themeGrid").addEventListener("click", e => {
-  const card = e.target.closest(".theme-card");
-  if(!card || e.target.closest("a")) return;
-  currentTheme = card.dataset.themeId;
+  const choice = e.target.closest("[data-theme-id]");
+  if(!choice || e.target.closest("a")) return;
+  currentTheme = choice.dataset.themeId;
   renderThemeGrid();
 });
 

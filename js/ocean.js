@@ -8,7 +8,7 @@
 (function(){
   /* ---------------- LINE ART, in the logo's pen style ---------------- */
   const pen = `fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"`;
-  const FISH = `<g ${pen} stroke-width="1.5"><path fill="#DDF3F0" d="M4 15C14 3 32 2 45 9l11-7c-2 8-2 16 0 25l-11-7C32 28 14 27 4 15Z" transform="matrix(-1 0 0 1 60 0)"/><path d="M44 8c-4 4-4 10 0 14M36 9c2 4 2 8 0 12M30 8c2 5 2 9 0 14M24 9c2 4 2 8 0 12M8 7l8 5M8 23l8-5"/></g><circle cx="49" cy="13" r="1.500" fill="currentColor"/>`;
+  const FISH = `<g ${pen} stroke-width="1.5"><path fill="var(--fish)" d="M4 15C14 3 32 2 45 9l11-7c-2 8-2 16 0 25l-11-7C32 28 14 27 4 15Z" transform="matrix(-1 0 0 1 60 0)"/><path d="M44 8c-4 4-4 10 0 14M36 9c2 4 2 8 0 12M30 8c2 5 2 9 0 14M24 9c2 4 2 8 0 12M8 7l8 5M8 23l8-5"/></g><circle cx="49" cy="13" r="1.500" fill="currentColor"/>`;
 
   const GULLS = [[40, 46, 1], [104, 20, .75], [152, 54, .6]].map(([x, y, s]) =>
     `<path transform="translate(${x} ${y}) scale(${s})" d="M-34 -6C-24 -18 -10 -14 0 0C8 -16 24 -20 36 -10C24 -13 10 -8 1 5C-10 -8 -22 -12 -34 -6Z"/>`).join("");
@@ -54,7 +54,7 @@
     if(contact){
       add(contact, "div", "rays", "", true);
       const school = [[4, 16, 58], [11, 25, 44], [0, 34, 50], [15, 13, 36], [8, 42, 38], [20, 31, 32]];
-      add(contact, "div", "school", school.map(([x, y, w]) => `<svg viewBox="0 0 60 30" width="${w}" style="left:${x}%;top:${y}%">${FISH.replace("#DDF3F0", "none")}</svg>`).join(""), true);
+      add(contact, "div", "school", school.map(([x, y, w]) => `<svg viewBox="0 0 60 30" width="${w}" style="left:${x}%;top:${y}%">${FISH.replace("var(--fish)", "none")}</svg>`).join(""), true);
     }
 
     const footer = document.querySelector("footer");

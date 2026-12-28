@@ -13,12 +13,13 @@
   // Apply the last-known theme immediately (before CSS paints) so there's
   // no flash of the default look. js/main.js re-checks Supabase for the
   // current saved theme shortly after and updates this if it's changed.
+  // "bloom-rose" means the bloom theme in its rose colors.
   (function(){
     try{
       // ?theme=... is the dashboard's Preview link; it isn't saved.
       var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("kh_theme_cache");
       if(localStorage.getItem("kh_motion_cache") === "off") document.documentElement.setAttribute("data-motion", "off");
-      if(t) document.documentElement.setAttribute("data-theme", t);
+      if(t){ var k = t.split("-"), d = document.documentElement; d.setAttribute("data-theme", k[0]); if(k[1]) d.setAttribute("data-palette", k[1]); }
     }catch(e){}
   })();
 </script>
@@ -26,6 +27,11 @@
 <link rel="stylesheet" href="css/bloom.css">
 <link rel="stylesheet" href="css/ocean.css">
 <link rel="stylesheet" href="css/winter.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/autumn.css">
+<link rel="stylesheet" href="css/starry.css">
+<link rel="stylesheet" href="css/watercolor.css">
+<link rel="stylesheet" href="css/palettes.css">
 </head>
 <body>
 
@@ -189,7 +195,10 @@
     <p id="pdMissing" hidden></p>
     <div id="pdContent" hidden>
     <div class="pd-grid">
-      <div class="pd-media" id="pdMedia"></div>
+      <div class="pd-photos">
+        <div class="pd-media" id="pdMedia"></div>
+        <div class="pd-thumbs" id="pdThumbs"></div>
+      </div>
       <form id="pdForm">
         <span class="pd-cat" id="pdCat"></span>
         <h1 class="pd-title" id="pdTitle"></h1>
@@ -489,5 +498,9 @@
 <script src="js/scene.js"></script>
 <script src="js/ocean.js"></script>
 <script src="js/winter.js"></script>
+<script src="js/glass.js"></script>
+<script src="js/autumn.js"></script>
+<script src="js/starry.js"></script>
+<script src="js/watercolor.js"></script>
 </body>
 </html>

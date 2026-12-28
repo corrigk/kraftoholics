@@ -1,9 +1,21 @@
 /* ============================================================
    KRAFTOHOLICS — SCENE HELPER
-   Shared by ocean.js and winter.js. Puts a theme's decorations on
+   Shared by the moving themes (not Enchanted Bloom). Puts a theme's decorations on
    the page while that theme is on, and takes them away when it isn't.
    They're hidden from screen readers and never block clicks.
 ============================================================ */
+// The strip above the footer: the newsletter, or a plain band on pages
+// without one (privacy, 404). 404 has no footer, so it sits at the bottom.
+window.khBand = function(add, className){
+  const footer = document.querySelector("footer");
+  let band = document.querySelector(".newsletter");
+  if(!band){
+    band = add(document.body, "div", footer ? className : `${className} at-bottom`);
+    footer?.before(band);
+  }
+  return { band, footer };
+};
+
 window.khScene = function({ theme, build, burst }){
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -36,7 +48,7 @@ window.khScene = function({ theme, build, burst }){
     for(let i = 0; i < 12; i++){
       const b = document.createElement("i"), size = 8 + Math.random() * 18, side = Math.random() * 160 - 80, turn = Math.random() * 360;
       b.className = burst.className;
-      b.innerHTML = burst.html || "";
+      b.innerHTML = typeof burst.html === "function" ? burst.html(i) : burst.html || "";
       b.style.cssText = `position:fixed;z-index:130;pointer-events:none;left:${from.x - size/2}px;top:${from.y - size/2}px;width:${size}px;height:${size}px`;
       document.body.appendChild(b);
       b.animate([

@@ -22,21 +22,24 @@ to make it real.
 ├── admin.html               the admin dashboard (product/order/message manager)
 ├── css/styles.css           all styling for both pages
 ├── css/bloom.css            the Enchanted Bloom theme
-├── css/ocean.css            the Teal Ocean theme
-├── css/winter.css           the Winter theme
+├── css/ocean.css, winter.css, glass.css, autumn.css, starry.css,
+│   watercolor.css           one file per moving theme
+├── css/palettes.css         extra colors for Bloom, Ocean and Winter
 ├── js/
 │   ├── supabaseClient.js    ← put your Supabase URL & key here (step 5)
 │   ├── main.js               public site logic
 │   ├── admin.js               admin dashboard logic
 │   ├── garden.js              draws the Enchanted Bloom vines
-│   ├── scene.js               shared by the next two
-│   ├── ocean.js               adds the Teal Ocean waves and bubbles
-│   └── winter.js              adds the Winter snow, trees and ornament
+│   ├── photos.js              product photos and cropping (dashboard)
+│   ├── scene.js               shared by the theme files below
+│   └── ocean.js, winter.js, glass.js, autumn.js, starry.js,
+│       watercolor.js          draw each theme's moving scenery
 ├── assets/                  your logo, and the flower art traced from it
 ├── supabase/
 │   ├── schema.sql            database setup — run this first
 │   ├── theme_settings.sql, payments_setup.sql, features_update.sql,
-│   │   security_and_options.sql, cancel_and_magic.sql
+│   │   security_and_options.sql, cancel_and_magic.sql,
+│   │   more_photos.sql
 │   │                          run after schema.sql, in this order
 │   ├── functions/             Stripe checkout, order recording and refunds
 │   └── seed.sql               optional: a few starter products (run before

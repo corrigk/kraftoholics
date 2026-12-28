@@ -10,13 +10,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script>
   // Use the shop's saved theme straight away.
-  try{ var t = localStorage.getItem("kh_theme_cache"); if(t) document.documentElement.setAttribute("data-theme", t);
+  try{ var t = localStorage.getItem("kh_theme_cache"); if(t){ var k = t.split("-"), d = document.documentElement; d.setAttribute("data-theme", k[0]); if(k[1]) d.setAttribute("data-palette", k[1]); }
     if(localStorage.getItem("kh_motion_cache") === "off") document.documentElement.setAttribute("data-motion", "off"); }catch(e){}
 </script>
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/bloom.css">
 <link rel="stylesheet" href="css/ocean.css">
 <link rel="stylesheet" href="css/winter.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/autumn.css">
+<link rel="stylesheet" href="css/starry.css">
+<link rel="stylesheet" href="css/watercolor.css">
+<link rel="stylesheet" href="css/palettes.css">
 </head>
 <body>
 
@@ -100,5 +105,9 @@
 <script src="js/scene.js"></script>
 <script src="js/ocean.js"></script>
 <script src="js/winter.js"></script>
+<script src="js/glass.js"></script>
+<script src="js/autumn.js"></script>
+<script src="js/starry.js"></script>
+<script src="js/watercolor.js"></script>
 </body>
 </html>

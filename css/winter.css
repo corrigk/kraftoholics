@@ -13,13 +13,17 @@
   --ochre:#B4414A; --ochre-soft:#F1D8D8;
   --blush:#D3E2EE; --line:#C9D7E3;
   --shadow:0 14px 34px rgba(27,42,61,.15);
-  --night:#0F2036; --snow:#FDFEFF; --pine:#2F5650;
+  --night:#0F2036; --snow:#FDFEFF;
+  --sky-1:#C6DAE9; --sky-2:#E3ECF4; --hill-1:#D5E4F0; --hill-2:#E9F1F8; --pine-1:#7FA0A6; --pine-2:#3E6A64;
+  --night-1:#1D3F60; --night-2:#16304C; --night-hill-1:#2C4F70; --night-hill-2:#8FB0CB; --night-pine-1:#24465F; --night-pine-2:#142C3D;
+  --glow-1:#4FC79E; --glow-2:#5FB7D6; --glow-3:#7E8BE0; --glow-4:#58CFA6;
+  --ribbon:#B4414A; --ribbon-light:#D9747B; --ribbon-dark:#5A1A24; --ground:#E4EDF5; --flake-edge:47,97,133; --flake-fly:#4E8BB5;
   --drift:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='400' viewBox='0 0 1100 400'%3E%3Cpath d='M0 40C160 -8 300 8 470 42S760 84 900 46 1050 54 1100 40V400H0Z'/%3E%3C/svg%3E");
   --cap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='24' viewBox='0 0 240 24'%3E%3Cpath d='M0 0H240V9C228 9 226 17 214 17S198 8 184 9 168 22 152 21 134 9 118 10 104 16 90 15 74 7 60 9 42 20 28 19 12 9 0 9Z'/%3E%3C/svg%3E");
   --icicles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='70' viewBox='0 0 420 70'%3E%3Cpath d='M0 0H420V14C410 14 408 18 404 18L399 44 394 19C380 13 372 14 362 18L356 62 349 19C338 14 326 13 316 17L312 34 307 18C290 12 268 12 250 17L244 52 237 19 231 38 225 17C204 11 180 12 164 17L159 30 153 18C140 14 128 14 118 18L111 66 103 19 98 36 92 18C74 12 52 12 40 17L34 46 28 18C18 14 8 14 0 14Z'/%3E%3C/svg%3E");
 }
 
-[data-theme="winter"] body{ background:linear-gradient(#C6DAE9, #E3ECF4 420px, var(--paper) 800px) var(--paper); }
+[data-theme="winter"] body{ background:linear-gradient(var(--sky-1), var(--sky-2) 420px, var(--paper) 800px) var(--paper); }
 [data-theme="winter"] .view{ overflow-x:clip; }
 
 /* -- Soft, snow-rounded shapes -- */
@@ -59,9 +63,10 @@
   -webkit-mask:var(--drift) var(--x) -4px / var(--w) auto repeat-x; mask:var(--drift) var(--x) -4px / var(--w) auto repeat-x; }
 /* Back rows stop short, so their blue can't show under the front one */
 .hills i:not(:last-child){ bottom:12px; }
-.hills i:nth-of-type(1){ --h:150px; --w:1500px; --x:-300px; --c:#D5E4F0; }
-.hills i:nth-of-type(2){ --h:98px; --w:1100px; --x:-620px; --c:#E9F1F8; }
+.hills i:nth-of-type(1){ --h:150px; --w:1500px; --x:-300px; --c:var(--hill-1); }
+.hills i:nth-of-type(2){ --h:98px; --w:1100px; --x:-620px; --c:var(--hill-2); }
 .hills i:nth-of-type(3){ --h:82px; --w:900px; --x:-120px; --c:var(--snow); }
+.bauble{ display:none; } /* tree lights: only in the Christmas colors */
 .pine{ position:absolute; transform:translateX(-50%); overflow:visible; }
 
 [data-theme="winter"] .hero-art{ position:relative; }
@@ -74,18 +79,18 @@
 @keyframes swing{ from{ transform:rotate(-2.6deg); } to{ transform:rotate(2.6deg); } }
 
 /* -- Night: contact, newsletter -- */
-[data-theme="winter"] .contact{ background:linear-gradient(#1D3F60, var(--night) 80%); overflow:hidden; }
+[data-theme="winter"] .contact{ background:linear-gradient(var(--night-1), var(--night) 80%); overflow:hidden; }
 [data-theme="winter"] .contact > .wrap{ position:relative; z-index:1; }
 [data-theme="winter"] .contact .btn:not(:hover){ color:#fff; }
 .aurora{ position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .aurora b{ position:absolute; left:-10%; width:120%; height:46%; border-radius:50%; filter:blur(38px); opacity:.42; animation:aurora 14s ease-in-out infinite alternate; }
-.aurora b:nth-of-type(1){ top:-8%; background:linear-gradient(90deg, transparent, #4FC79E 30%, #5FB7D6 60%, transparent); transform:rotate(-5deg); }
-.aurora b:nth-of-type(2){ top:12%; height:30%; background:linear-gradient(90deg, transparent 15%, #7E8BE0 45%, #58CFA6 75%, transparent); animation-duration:19s; animation-direction:alternate-reverse; opacity:.3; }
+.aurora b:nth-of-type(1){ top:-8%; background:linear-gradient(90deg, transparent, var(--glow-1) 30%, var(--glow-2) 60%, transparent); transform:rotate(-5deg); }
+.aurora b:nth-of-type(2){ top:12%; height:30%; background:linear-gradient(90deg, transparent 15%, var(--glow-3) 45%, var(--glow-4) 75%, transparent); animation-duration:19s; animation-direction:alternate-reverse; opacity:.3; }
 @keyframes aurora{ from{ transform:translateX(-7%) rotate(-5deg) scaleY(.85); } to{ transform:translateX(7%) rotate(3deg) scaleY(1.25); } }
 .star{ position:absolute; border-radius:50%; background:#fff; animation:twinkle var(--t) ease-in-out var(--d) infinite alternate; }
 @keyframes twinkle{ from{ opacity:.2; } to{ opacity:.9; } }
 
-[data-theme="winter"] :is(.newsletter, .night-band){ position:relative; border:none; background:linear-gradient(#16304C, var(--night)); }
+[data-theme="winter"] :is(.newsletter, .night-band){ position:relative; border:none; background:linear-gradient(var(--night-2), var(--night)); }
 [data-theme="winter"] .newsletter{
   --paper-soft:#1D3C5B; --ink:#F3F8FD; --ink-soft:#BDD0E2; --line:#4A6C8C; margin-top:-1px; padding:104px 0 190px; color:var(--ink); }
 [data-theme="winter"] .newsletter .field::placeholder{ color:#A9C0D6; }
@@ -95,18 +100,18 @@
   -webkit-mask:var(--icicles) 0 -1px / 420px 70px repeat-x; mask:var(--icicles) 0 -1px / 420px 70px repeat-x; }
 /* Contact is already night, so the roof edge isn't needed there */
 main:has(> .view.active > .contact) ~ .newsletter :is(.icicles, .aurora b){ display:none; }
-main:has(> .view.active > .contact) ~ .newsletter{ background:var(--night) !important; }
+[data-theme="winter"] main:has(> .view.active > .contact) ~ .newsletter{ background:var(--night); }
 :is(.newsletter, .night-band) .hills{ bottom:-2px; }
-:is(.newsletter, .night-band) .hills i:nth-of-type(1){ --c:#2C4F70; --h:140px; }
-.night-band.at-bottom .hills i:nth-of-type(1){ --c:#D5E4F0; }
-:is(.newsletter, .night-band) .hills i:nth-of-type(2){ --c:#8FB0CB; --h:100px; }
-.night-band.at-bottom .hills i:nth-of-type(2){ --c:#E9F1F8; }
+:is(.newsletter, .night-band) .hills i:nth-of-type(1){ --c:var(--night-hill-1); --h:140px; }
+.night-band.at-bottom .hills i:nth-of-type(1){ --c:var(--hill-1); }
+:is(.newsletter, .night-band) .hills i:nth-of-type(2){ --c:var(--night-hill-2); --h:100px; }
+.night-band.at-bottom .hills i:nth-of-type(2){ --c:var(--hill-2); }
 :is(.newsletter, .night-band) .hills i:nth-of-type(3){ --c:#F4F8FC; --h:76px; }
 .night-band{ height:230px; margin-top:90px; }
 .night-band.at-bottom{ position:fixed !important; left:0; right:0; bottom:0; height:0; }
 
 /* -- Snowfield: footer -- */
-[data-theme="winter"] footer{ background:linear-gradient(#F4F8FC, #E4EDF5); }
+[data-theme="winter"] footer{ background:linear-gradient(#F4F8FC, var(--ground)); }
 .tracks{ position:relative; height:116px; margin-top:-50px; pointer-events:none; }
 .tracks svg{ position:absolute; overflow:visible; }
 .cardinal{ animation:hop 9s ease-in-out infinite; }
@@ -114,10 +119,10 @@ main:has(> .view.active > .contact) ~ .newsletter{ background:var(--night) !impo
 
 /* -- Snow -- */
 #snow{ position:fixed; inset:0; z-index:55; overflow:hidden; pointer-events:none; }
-.flake{ position:absolute; top:-30px; color:#fff; filter:drop-shadow(0 0 1.5px rgba(47,97,133,.75)); animation:fall var(--t) linear var(--d) infinite; }
+.flake{ position:absolute; top:-30px; color:#fff; filter:drop-shadow(0 0 1.5px rgba(var(--flake-edge),.75)); animation:fall var(--t) linear var(--d) infinite; }
 .flake.dot{ border-radius:50%; background:#fff; }
 .flake svg, .flake-burst svg{ display:block; width:100%; height:100%; }
-.flake-burst{ color:#4E8BB5; }
+.flake-burst{ color:var(--flake-fly); }
 @keyframes fall{
   0%{ transform:none; } 25%{ transform:translate(var(--x), 28vh) rotate(70deg); } 50%{ transform:translate(0, 56vh) rotate(140deg); }
   75%{ transform:translate(var(--x), 84vh) rotate(210deg); } 100%{ transform:translate(0, 112vh) rotate(280deg); }

@@ -22,7 +22,7 @@
      Each of these overrides just the color tokens — every other
      rule in this file (layout, spacing, fonts) stays the same,
      so any theme drops in cleanly. The themes with moving
-     effects have their own files: bloom.css, ocean.css (teal), winter.css. Set via <html data-theme="..."> —
+     effects have their own files, and palettes.css has their extra colors. Set via <html data-theme="..."> —
      applied automatically by js/main.js based on what's saved in
      the admin dashboard's Theme tab. */
 
@@ -260,10 +260,12 @@
   }
   .product-card:hover{ transform:translateY(-4px); box-shadow:var(--shadow); }
   .product-media{
-    aspect-ratio:4/3.4; background:var(--blush); background:linear-gradient(160deg, var(--ochre-soft), var(--blush));
+    aspect-ratio:1; background:var(--blush); background:linear-gradient(160deg, var(--ochre-soft), var(--blush));
     display:flex; align-items:center; justify-content:center; position:relative;
   }
   .product-media img{ position:absolute; inset:0; }
+  .product-media .second{ opacity:0; transition:opacity .45s ease; }
+  @media (hover:hover){ .product-card:is(:hover, :focus-within) .second{ opacity:1; } }
   .product-media svg{ width:52%; height:52%; }
   .product-tag{
     z-index:1; position:absolute; top:12px; left:12px; background:var(--paper-soft);
@@ -501,7 +503,19 @@
   .pd-grid{ display:grid; grid-template-columns:0.9fr 1.1fr; gap:64px; }
   .pd-media{ align-self:start; background:var(--paper-soft); border:1px solid var(--line); aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; position:relative; }
   .pd-media img{ position:absolute; inset:0; }
-  .pd-media svg{ width:42%; height:42%; }
+  .pd-media > svg{ width:42%; height:42%; }
+  .pd-media.gallery{ overflow:hidden; }
+  .pd-track{ position:absolute; inset:0; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .pd-track::-webkit-scrollbar{ display:none; }
+  .pd-track img{ position:static; flex:0 0 100%; scroll-snap-align:center; scroll-snap-stop:always; }
+  .pd-arrow{ position:absolute; top:50%; z-index:2; width:44px; height:44px; margin-top:-22px; border:1px solid var(--line); border-radius:50%; background:var(--paper-soft); color:var(--ink); display:flex; align-items:center; justify-content:center; }
+  .pd-arrow.prev{ left:12px; } .pd-arrow.next{ right:12px; }
+  .pd-arrow:disabled{ opacity:0; pointer-events:none; }
+  .pd-arrow svg{ width:18px; height:18px; }
+  .pd-photos{ align-self:start; min-width:0; }
+  .pd-thumbs{ display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+  .pd-thumbs button{ width:66px; height:66px; padding:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--paper-soft); opacity:.7; }
+  .pd-thumbs button[aria-current=true]{ opacity:1; border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
   .pd-cat{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--moss); margin-bottom:10px; display:block; }
   .pd-title{ font-size:32px; margin-bottom:10px; }
   .pd-price{ font-family:'Fraunces'; font-size:22px; margin-bottom:10px; }
@@ -519,7 +533,7 @@
   .mini-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
   .mini-card{ background:var(--paper-soft); border:1px solid var(--line); cursor:pointer; transition:transform .25s ease; }
   .mini-card:hover{ transform:translateY(-3px); }
-  .mini-card .mini-media{ position:relative; aspect-ratio:4/3.2; background:linear-gradient(160deg, var(--ochre-soft), var(--blush)); display:flex; align-items:center; justify-content:center; }
+  .mini-card .mini-media{ position:relative; aspect-ratio:1; background:linear-gradient(160deg, var(--ochre-soft), var(--blush)); display:flex; align-items:center; justify-content:center; }
   .mini-card .mini-media img{ position:absolute; inset:0; }
   .mini-card .mini-media svg{ width:46%; height:46%; }
   .mini-card .mini-body{ padding:14px 16px; }
@@ -684,10 +698,26 @@ select.status-select{ padding:7px 10px; border:1px solid var(--line); background
 .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .form-grid .span-2{ grid-column:1 / -1; }
 .form-actions{ display:flex; gap:12px; margin-top:22px; }
-.image-upload{ display:flex; align-items:center; gap:16px; }
-.image-preview{ width:76px; height:76px; border:1px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
-.image-preview img{ width:100%; height:100%; object-fit:cover; }
-.image-preview svg{ width:40%; height:40%; opacity:.4; }
+.photo-tiles{ list-style:none; margin:0 0 14px; padding:0; display:flex; flex-wrap:wrap; gap:14px; }
+.photo-tiles:empty{ display:none; }
+.photo-tile{ position:relative; width:148px; border:1px solid var(--line); background:var(--paper); }
+.photo-tile img{ display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+.photo-main{ position:absolute; top:8px; left:8px; background:var(--ink); color:var(--paper-soft); font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; }
+.photo-move{ position:absolute; right:6px; top:110px; display:flex; gap:4px; }
+.photo-move button{ width:32px; height:32px; border:1px solid var(--line); background:var(--paper-soft); color:var(--ink); font-size:14px; }
+.photo-move button:disabled{ opacity:.45; }
+.photo-acts{ display:flex; justify-content:space-between; padding:4px 6px; }
+.photo-acts .link-btn{ padding:6px 4px; }
+.crop-dialog{ border:1px solid var(--line); background:var(--paper-soft); color:var(--ink); padding:24px; width:min(470px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; }
+.crop-dialog::backdrop{ background:rgba(20,18,16,.6); }
+.crop-dialog h3{ font-size:19px; margin-bottom:4px; }
+.crop-frame{ position:relative; width:min(100%, calc(100dvh - 330px)); min-width:220px; margin:14px auto; }
+.crop-frame canvas{ display:block; width:100%; aspect-ratio:1; border:1px solid var(--line); cursor:grab; touch-action:none; }
+.crop-frame canvas:active{ cursor:grabbing; }
+.crop-frame::after{ content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(90deg, transparent calc(33.3% - 1px), #fff8 33.3%, transparent calc(33.3% + 1px) calc(66.6% - 1px), #fff8 66.6%, transparent calc(66.6% + 1px)), linear-gradient(transparent calc(33.3% - 1px), #fff8 33.3%, transparent calc(33.3% + 1px) calc(66.6% - 1px), #fff8 66.6%, transparent calc(66.6% + 1px)); }
+.crop-dialog input[type=range]{ width:100%; height:32px; accent-color:var(--moss); }
+.crop-tools{ display:flex; flex-wrap:wrap; gap:8px; }
 .upload-btn-wrap{ position:relative; }
 .upload-btn-wrap input[type=file]{ position:absolute; inset:0; opacity:0; cursor:pointer; }
 .field-hint{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
@@ -707,14 +737,19 @@ select.status-select{ padding:7px 10px; border:1px solid var(--line); background
 .stat-card .stat-label{ font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; margin-top:4px; }
 
 /* -- Theme picker -- */
-.theme-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:16px; }
-.theme-card{ border:2px solid var(--line); padding:18px; cursor:pointer; transition:border-color .2s ease, transform .2s ease; background:var(--paper-soft); }
+.theme-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:16px; }
+.theme-card{ display:flex; flex-direction:column; align-items:flex-start; border:2px solid var(--line); padding:18px; cursor:pointer; transition:border-color .2s ease, transform .2s ease; background:var(--paper-soft); }
 .theme-card:hover{ transform:translateY(-2px); }
 .theme-card.selected{ border-color:var(--moss); }
 .theme-swatches{ display:flex; gap:6px; margin-bottom:14px; }
 .theme-swatch{ width:24px; height:24px; border-radius:50%; border:1px solid rgba(0,0,0,0.08); }
-.theme-card h4{ font-family:'Fraunces'; font-size:16px; margin:0 0 4px; display:flex; align-items:center; gap:8px; }
-.theme-card p{ font-size:12px; color:var(--ink-soft); margin:0; }
+.theme-card h4{ font-family:'Fraunces'; font-size:16px; margin:0 0 4px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.theme-card p{ font-size:12px; color:var(--ink-soft); margin:0 0 12px; }
+.theme-card > .link-btn{ margin-top:auto; }
+.theme-colors{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.theme-colors button{ border:1px solid var(--line); background:none; color:var(--ink); font-size:12px; padding:6px 11px; border-radius:20px; }
+.theme-colors button:hover{ border-color:var(--ink); }
+.theme-colors button[aria-pressed=true]{ background:var(--ink); border-color:var(--ink); color:var(--paper-soft); }
 .theme-current-pill{ font-size:10px; letter-spacing:.06em; text-transform:uppercase; background:var(--moss); color:var(--paper-soft); padding:2px 8px; border-radius:20px; }
 
 /* -- Top products (Stats tab) -- */
@@ -754,3 +789,8 @@ select.status-select{ padding:7px 10px; border:1px solid var(--line); background
 .pay-switch{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
 .pay-switch .pill{ font-size:13px; padding:7px 14px; }
 .paused-notice{ background:var(--ochre-soft); color:var(--moss-dark); padding:14px 18px; font-size:14px; margin-bottom:24px; }
+
+/* -- Scenery in the moving themes: still when effects are off -- */
+.fx, .fx *{ pointer-events:none; }
+[data-motion="off"] :is(.fx, .fx *), [data-motion="off"] :is(.fx, .fx *)::before, [data-motion="off"] :is(.fx, .fx *)::after{ animation:none !important; }
+@media (prefers-reduced-motion: reduce){ :is(.fx, .fx *), :is(.fx, .fx *)::before, :is(.fx, .fx *)::after{ animation:none !important; } }

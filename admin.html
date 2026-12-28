@@ -137,20 +137,14 @@
           </div>
         </div>
         <div class="span-2">
-          <label class="field-label">Photo</label>
-          <div class="image-upload">
-            <div class="image-preview" id="pfImagePreview">
-              <svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.3"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-4 4-3-3-5 5"/></svg>
-            </div>
-            <div>
-              <div class="upload-btn-wrap">
-                <button type="button" class="btn ghost small">Choose Image</button>
-                <input type="file" id="pfImageFile" accept="image/*">
-              </div>
-              <p class="field-hint">JPG or PNG. Big photos are shrunk automatically.</p>
-              <p class="upload-progress" id="pfUploadProgress">Uploading…</p>
-            </div>
+          <span class="field-label">Photos</span>
+          <ul class="photo-tiles" id="pfPhotos"></ul>
+          <div class="upload-btn-wrap">
+            <button type="button" class="btn ghost small" id="pfAddPhotos" tabindex="-1">+ Add Photos</button>
+            <input type="file" id="pfImageFile" accept="image/*" multiple aria-label="Add photos">
           </div>
+          <p class="field-hint" id="pfPhotoNote"></p>
+          <p class="upload-progress" id="pfUploadProgress">Uploading…</p>
         </div>
       </div>
       <div class="form-actions">
@@ -241,7 +235,7 @@
     <div class="admin-panel-head"><h2>Site Theme</h2></div>
     <p class="lede" style="margin-bottom:24px; max-width:520px;">Pick a look for the public site. It updates for visitors as soon as you save — no code, no redeploy.</p>
     <div class="theme-grid" id="themeGrid"></div>
-    <label class="pd-check" style="margin-top:22px;"><input type="checkbox" id="themeMotion" checked> Moving effects (vines, pollen and petals in Enchanted Bloom; waves and bubbles in Teal Ocean; snow in Winter)</label>
+    <label class="pd-check" style="margin-top:22px;"><input type="checkbox" id="themeMotion" checked> Moving effects (falling snow, waves, drifting leaves and so on). Turn off for a still version of the same look.</label>
     <div class="form-actions" style="margin-top:26px;">
       <button class="btn" id="saveThemeBtn">Save Theme</button>
     </div>
@@ -260,8 +254,27 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- CROP A PHOTO -->
+<dialog class="crop-dialog" id="cropDialog" aria-labelledby="cropTitle">
+  <h3 id="cropTitle">Crop photo</h3>
+  <p class="field-hint">Drag the photo to move it. This square is what shoppers see.</p>
+  <div class="crop-frame"><canvas id="cropView" tabindex="0" role="img" aria-label="Photo being cropped. Arrow keys move it."></canvas></div>
+  <label class="field-label" for="cropZoom">Zoom</label>
+  <input type="range" id="cropZoom" min="0" max="100" step="0.1">
+  <div class="crop-tools">
+    <button type="button" class="btn ghost small" id="cropFill">Fill the square</button>
+    <button type="button" class="btn ghost small" id="cropWhole">Fit whole photo</button>
+    <button type="button" class="btn ghost small" id="cropTurn">Rotate</button>
+  </div>
+  <div class="form-actions">
+    <button type="button" class="btn" id="cropSave">Use This Photo</button>
+    <button type="button" class="btn ghost" id="cropCancel">Cancel</button>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabaseClient.js"></script>
+<script src="js/photos.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

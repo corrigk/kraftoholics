@@ -13,11 +13,16 @@ const ICONS = {
   watercolor: `<svg viewBox="0 0 64 64" fill="none" stroke="var(--ink)" stroke-width="1.4"><rect x="10" y="9" width="44" height="46" rx="1"/><path d="M19 34c4-6 10-8 14-4 2-4 8-6 12-2-4 0-6 2-7 5 5 0 8 3 9 6-6-2-10-1-13 2-2-3-5-4-8-3 1-3 0-5-3-6-2 1-3 2-4 2z" stroke-width="1"/></svg>`
 };
 const CATEGORY_LABEL = { catholic:"Catholic", school:"School Spirit", custom:"Fully Custom", watercolor:"Watercolor Art" };
+function photosOf(p){
+  const all = Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean) : [];
+  return all.length ? all : p.image_url ? [p.image_url] : [];
+}
+function photoHTML(url, alt, className = ""){
+  return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`;
+}
 function productMediaHTML(p){
-  if(p.image_url){
-    return `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`;
-  }
-  return ICONS[p.category] || ICONS.custom;
+  const [main] = photosOf(p);
+  return main ? photoHTML(main, p.name) : ICONS[p.category] || ICONS.custom;
 }
 function escapeHtml(str=""){
   return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
@@ -172,6 +177,7 @@ function productCardHTML(p){
       <div class="product-media">
         ${p.tag ? `<span class="product-tag">${escapeHtml(p.tag)}</span>` : ""}
         ${productMediaHTML(p)}
+        ${photosOf(p)[1] ? photoHTML(photosOf(p)[1], "", "second") : ""}
       </div>
       <div class="product-body">
         <h4><a href="#product/${escapeHtml(String(p.id))}">${escapeHtml(p.name)}</a></h4>
@@ -365,6 +371,35 @@ function updatePdPrice(){
   document.getElementById("pdPrice").textContent = money(unitPrice(pdProduct, readOptions()));
 }
 
+// All of a product's photos: swipe, arrows, or the small pictures below.
+const pdMedia = document.getElementById("pdMedia");
+const pdThumbs = document.getElementById("pdThumbs");
+function renderGallery(p){
+  const photos = photosOf(p);
+  pdMedia.classList.toggle("gallery", photos.length > 1);
+  if(photos.length < 2){ pdMedia.innerHTML = productMediaHTML(p); pdThumbs.innerHTML = ""; return; }
+
+  const arrow = (dir, label, d) => `<button type="button" class="pd-arrow ${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${d}"/></svg></button>`;
+  pdMedia.innerHTML = `<div class="pd-track">${photos.map((url, i) => photoHTML(url, `${p.name}, photo ${i + 1} of ${photos.length}`)).join("")}</div>`
+    + arrow("prev", "Previous photo", "M15 5l-7 7 7 7") + arrow("next", "Next photo", "M9 5l7 7-7 7");
+  pdThumbs.innerHTML = photos.map((url, i) => `<button type="button" aria-label="Show photo ${i + 1}">${photoHTML(url, "")}</button>`).join("");
+
+  const track = pdMedia.firstElementChild, prev = pdMedia.querySelector(".prev"), next = pdMedia.querySelector(".next");
+  let current = 0;
+  const mark = () => {
+    current = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+    [...pdThumbs.children].forEach((b, i) => b.setAttribute("aria-current", i === current));
+    prev.disabled = current === 0;
+    next.disabled = current === photos.length - 1;
+  };
+  const show = i => track.scrollTo({ left:i * track.clientWidth, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  prev.onclick = () => show(current - 1);
+  next.onclick = () => show(current + 1);
+  [...pdThumbs.children].forEach((b, i) => b.onclick = () => show(i));
+  track.addEventListener("scroll", mark, { passive:true });
+  mark();
+}
+
 function renderProductPage(id){
   const p = findProduct(id);
   const missing = document.getElementById("pdMissing");
@@ -379,7 +414,7 @@ function renderProductPage(id){
   pdProduct = p;
   pdQty = 1;
 
-  document.getElementById("pdMedia").innerHTML = productMediaHTML(p);
+  renderGallery(p);
   document.getElementById("pdCat").textContent = CATEGORY_LABEL[p.category] || p.category;
   document.getElementById("pdTitle").textContent = p.name;
   document.getElementById("pdStock").innerHTML = stockBadgeHTML(p);
@@ -671,7 +706,10 @@ async function loadSettings(){
   // A ?theme= preview from the dashboard wins, for this visit only.
   const preview = new URLSearchParams(location.search).get("theme");
   if(data.theme && !preview){
-    if(document.documentElement.dataset.theme !== data.theme) document.documentElement.dataset.theme = data.theme;
+    // "bloom-rose" means the bloom theme in its rose colors.
+    const [theme, palette] = data.theme.split("-"), root = document.documentElement;
+    if(palette) root.dataset.palette = palette; else delete root.dataset.palette;
+    if(root.dataset.theme !== theme) root.dataset.theme = theme;
     try{ localStorage.setItem(THEME_CACHE_KEY, data.theme); } catch(e){}
   }
   if(data.shipping_flat !== undefined){

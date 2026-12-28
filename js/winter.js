@@ -16,13 +16,15 @@
   /* ---------------- EVERGREENS ---------------- */
   function pine(x, bottom, h, color, snow){
     const tiers = 5, right = [], caps = [];
+    let lights = `<path class="bauble star-top" fill="#F6CF65" d="M0 -9L2.200 -3L8 -3L3.500 1L5 7L0 3.500L-5 7L-3.500 1L-8 -3L-2.200 -3Z"/>`;
     for(let i = 1; i <= tiers; i++){
       const y = 100 * i / (tiers + .5), out = 5 + 23 * i / tiers;
+      for(const side of [-.55, .1, .7]) lights += `<circle class="bauble" cx="${(out * side * (i % 2 ? 1 : -1)).toFixed(1)}" cy="${(y - 3 - Math.abs(side) * 3).toFixed(1)}" r="2.200" fill="${["#F6CF65","#E5484F","#8FD0F0"][(i + Math.round(side * 3) + 6) % 3]}" style="--d:-${(i * 1.7 + side * 4 + 4).toFixed(1)}s"/>`;
       right.push([out, y + 3], [out * .52, y - 1]);
       caps.push(`M${out * .3} ${y - 13}Q${out * .6} ${y - 5} ${out - 1} ${y + 1}M${-out * .3} ${y - 13}Q${-out * .6} ${y - 5} ${-out + 1} ${y + 1}`);
     }
     const side = right.map(p => p.join(" ")), left = right.map(([a, b]) => `${-a} ${b}`).reverse();
-    return `<svg class="pine" viewBox="-30 0 60 100" style="width:${(h * .6).toFixed(1)}px;height:${h.toFixed(1)}px;left:${x}%;bottom:${bottom}px"><path fill="#5A4636" d="M-3 88H3V100H-3Z"/><path fill="${color}" d="M0 0L${side.join("L")}L${left.join("L")}Z"/><path fill="none" stroke="${snow}" stroke-width="2.400" stroke-linecap="round" d="${caps.join("")}"/></svg>`;
+    return `<svg class="pine" viewBox="-30 0 60 100" style="width:${(h * .6).toFixed(1)}px;height:${h.toFixed(1)}px;left:${x}%;bottom:${bottom}px"><path fill="#5A4636" d="M-3 88H3V100H-3Z"/><path fill="${color}" d="M0 0L${side.join("L")}L${left.join("L")}Z"/><path fill="none" stroke="${snow}" stroke-width="2.400" stroke-linecap="round" d="${caps.join("")}"/>${lights}</svg>`;
   }
   function hills(colors, snow, scale = 1){
     const rnd = seeded(23), rows = [[], []];
@@ -43,10 +45,10 @@
     }
     return `<g transform="translate(110 402) rotate(${angle})" fill="none" stroke-linecap="round"><path stroke="#24463F" stroke-width="2.200" d="M0 0V${-length}${needles}"/><path stroke="#5E8F7C" stroke-width="1" d="${needles}"/></g>`;
   }
-  const berry = (x, y) => `<circle cx="${x}" cy="${y}" r="5.500" fill="#B4414A" stroke="#5A1A24" stroke-width="1.300"/><circle cx="${x - 1.700}" cy="${y - 1.800}" r="1.300" fill="#fff"/>`;
-  const HANG = `<svg viewBox="0 0 220 460"><path d="M110 0V400" stroke="#B4414A" stroke-width="5"/><path d="M108.500 0V400" stroke="#D9747B" stroke-width="1.200"/>`
+  const berry = (x, y) => `<circle cx="${x}" cy="${y}" r="5.500" fill="var(--ribbon)" stroke="var(--ribbon-dark)" stroke-width="1.300"/><circle cx="${x - 1.700}" cy="${y - 1.800}" r="1.300" fill="#fff"/>`;
+  const HANG = `<svg viewBox="0 0 220 460"><path d="M110 0V400" stroke="var(--ribbon)" stroke-width="5"/><path d="M108.500 0V400" stroke="var(--ribbon-light)" stroke-width="1.200"/>`
     + sprig(-98, 84) + sprig(98, 84) + sprig(-124, 60) + sprig(124, 60) + sprig(-72, 52) + sprig(72, 52)
-    + `<g fill="#B4414A" stroke="#5A1A24" stroke-width="1.600" stroke-linejoin="round"><path d="M106 404C96 420 88 434 78 446L90 445L96 455C104 440 110 422 113 406Z"/><path d="M114 404C124 420 132 434 142 446L130 445L124 455C116 440 110 422 107 406Z"/><path d="M110 402C92 378 66 376 64 392S88 420 110 402Z"/><path d="M110 402C128 378 154 376 156 392S132 420 110 402Z"/><path d="M103 394H117V411H103Z"/><path fill="none" stroke-width="1.100" d="M103 400C92 392 82 390 74 393M117 400C128 392 138 390 146 393"/></g>`
+    + `<g fill="var(--ribbon)" stroke="var(--ribbon-dark)" stroke-width="1.600" stroke-linejoin="round"><path d="M106 404C96 420 88 434 78 446L90 445L96 455C104 440 110 422 113 406Z"/><path d="M114 404C124 420 132 434 142 446L130 445L124 455C116 440 110 422 107 406Z"/><path d="M110 402C92 378 66 376 64 392S88 420 110 402Z"/><path d="M110 402C128 378 154 376 156 392S132 420 110 402Z"/><path d="M103 394H117V411H103Z"/><path fill="none" stroke-width="1.100" d="M103 400C92 392 82 390 74 393M117 400C128 392 138 390 146 393"/></g>`
     + berry(88, 418) + berry(99, 424) + berry(134, 417) + `</svg>`;
 
   /* ---------------- A CARDINAL AND ITS TRACKS ---------------- */
@@ -63,7 +65,7 @@
   /* ---------------- BUILDING THE SCENE ---------------- */
   function build(add, still){
     const banner = document.querySelector(".impact-banner");
-    if(banner) add(banner, "div", "hills", hills(["#7FA0A6", "#3E6A64"], "#F6FAFD"), true);
+    if(banner) add(banner, "div", "hills", hills(["var(--pine-1)", "var(--pine-2)"], "#F6FAFD"), true);
     const art = document.querySelector(".hero-art");
     if(art) add(art, "div", "hang", HANG);
 
@@ -77,7 +79,7 @@
       night = add(document.body, "div", footer ? "night-band" : "night-band at-bottom");
       footer?.before(night);
     }
-    const nightTrees = footer ? hills(["#24465F", "#142C3D"], "rgba(214,230,243,.75)", .8) : hills(["#7FA0A6", "#3E6A64"], "#F6FAFD");
+    const nightTrees = footer ? hills(["var(--night-pine-1)", "var(--night-pine-2)"], "rgba(214,230,243,.75)", .8) : hills(["var(--pine-1)", "var(--pine-2)"], "#F6FAFD");
     add(night, "div", "hills", nightTrees, true);
     if(footer){
       add(night, "div", "aurora", stars(45, 31) + AURORA, true);

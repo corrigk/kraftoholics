@@ -1,0 +1,104 @@
+/* ============================================================
+   AUTUMN HARVEST THEME
+   A wreath of turning leaves around the logo, golden hills, and
+   lanterns over a wheat field at dusk.
+   Only applies while <html data-theme="autumn">. js/autumn.js draws
+   the leaves, trees, pumpkins and lanterns; this file styles them.
+============================================================ */
+
+:root[data-theme="autumn"]{
+  --paper:#FAF1E1; --paper-soft:#FFFBF3;
+  --ink:#3A2218; --ink-soft:#735646;
+  --moss:#A6431F; --moss-dark:#7A3016;
+  --ochre:#E09A33; --ochre-soft:#F8E0B0;
+  --blush:#F1CFA9; --line:#E8D7BD;
+  --shadow:0 14px 34px rgba(88,46,20,.17);
+  --dusk:#2D1622;
+  --rise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='400' viewBox='0 0 1100 400'%3E%3Cpath d='M0 40C160 -8 300 8 470 42S760 84 900 46 1050 54 1100 40V400H0Z'/%3E%3C/svg%3E");
+}
+[data-theme="autumn"] body{ background:linear-gradient(#FBD9A2, #FDEBCB 420px, var(--paper) 820px) var(--paper); }
+[data-theme="autumn"] .view{ overflow-x:clip; }
+
+[data-theme="autumn"] :is(.product-card, .review-card, .story-art, .pd-media, .mini-card, .modal-panel){ border-radius:18px 18px 18px 4px; }
+[data-theme="autumn"] :is(.pd-media, .mini-card){ overflow:hidden; }
+[data-theme="autumn"] .btn{ border-radius:12px 12px 12px 3px; }
+[data-theme="autumn"] .news-form .btn{ border-radius:0 12px 12px 0; }
+[data-theme="autumn"] .news-form .field{ border-radius:12px 0 0 3px; }
+[data-theme="autumn"] .add-btn{ border-radius:9px 9px 9px 2px; }
+[data-theme="autumn"] .stock-note.low{ color:#8F4A00; }
+[data-theme="autumn"] .eyebrow::before{ width:19px; height:19px; flex-shrink:0; transform:rotate(24deg); -webkit-mask:var(--maple) center/contain no-repeat; mask:var(--maple) center/contain no-repeat;
+  --maple:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -52 104 104'%3E%3Cpath d='M0-50 9-32 21-38 16-12 30-26 34-18 49-20 43-6 50 0 24 20 27 29 3 25V50H-3V25L-27 29-24 20-50 0-43-6-49-20-34-18-30-26-16-12-21-38-9-32Z'/%3E%3C/svg%3E"); }
+
+/* Leaves drop onto the piece you're looking at */
+[data-theme="autumn"] .product-card{ position:relative; }
+.au-drop{ position:absolute; z-index:2; right:4px; top:4px; width:118px; height:96px; }
+.au-drop svg{ position:absolute; overflow:visible; opacity:0; transform:translate(-30px,-70px) rotate(-150deg); transition:transform .9s cubic-bezier(.3,.8,.4,1), opacity .4s; }
+.product-card:is(:hover, :focus-within) .au-drop svg{ opacity:1; transform:none; }
+.au-drop svg:nth-child(2){ transition-delay:.12s; } .au-drop svg:nth-child(3){ transition-delay:.22s; }
+
+/* -- Hero: wreath and hills -- */
+[data-theme="autumn"] .hero{ position:relative; z-index:1; padding-top:112px; padding-bottom:230px; }
+[data-theme="autumn"] .hero-art{ position:relative; }
+[data-theme="autumn"] .hero-art img{ max-width:320px; }
+.au-wreath{ position:absolute; left:50%; top:50%; width:470px; height:470px; margin:-235px; }
+.au-wreath svg{ display:block; width:100% !important; height:100% !important; max-width:none !important; overflow:visible; }
+.au-rustle{ transform-box:fill-box; transform-origin:50% 100%; animation:au-rustle var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes au-rustle{ from{ transform:rotate(-7deg); } to{ transform:rotate(8deg) scale(1.03); } }
+
+[data-theme="autumn"] .impact-banner{ position:relative; }
+[data-theme="autumn"] .trust .wrap{ border-top:none; }
+.au-hills{ position:absolute; left:0; right:0; bottom:100%; height:240px; overflow-x:clip; }
+.au-hills > i{ position:absolute; left:0; right:0; bottom:0; height:var(--h); background:var(--c); -webkit-mask:var(--rise) var(--x) -4px / var(--w) auto repeat-x; mask:var(--rise) var(--x) -4px / var(--w) auto repeat-x; }
+.au-hills > i:nth-of-type(1){ --h:150px; --w:1500px; --x:-300px; --c:#F2C46F; }
+.au-hills > i:nth-of-type(2){ --h:104px; --w:1100px; --x:-620px; --c:#DE9440; }
+.au-hills > i:nth-of-type(3){ --h:66px; --w:900px; --x:-120px; --c:#B9622B; }
+.au-hills svg{ position:absolute; width:auto !important; max-width:none; transform:translateX(-50%); overflow:visible; }
+
+/* -- Dusk: contact and newsletter, lit by lanterns -- */
+[data-theme="autumn"] .contact{ position:relative; background:linear-gradient(#8A3A22, #4E1F28 55%, var(--dusk)); overflow:hidden; }
+[data-theme="autumn"] .contact > .wrap{ position:relative; z-index:1; }
+.au-lanterns{ position:absolute; inset:0 0 auto; height:100%; overflow:hidden; }
+.au-lanterns span{ position:absolute; top:-6px; transform-origin:50% 0; animation:au-swing var(--t) ease-in-out var(--d) infinite alternate; }
+.au-lanterns span::before{ content:""; position:absolute; left:50%; bottom:-40px; width:190px; height:190px; margin-left:-95px; border-radius:50%; background:radial-gradient(rgba(255,196,98,.5), transparent 68%); animation:au-light 2.7s ease-in-out var(--d) infinite alternate; }
+.au-lanterns svg{ position:relative; display:block; }
+@keyframes au-swing{ from{ transform:rotate(-4deg); } to{ transform:rotate(4deg); } }
+@keyframes au-light{ from{ opacity:.65; } 40%{ opacity:1; } 60%{ opacity:.8; } to{ opacity:1; } }
+[data-theme="autumn"] :is(.newsletter, .au-band){ position:relative; overflow-x:clip; border:none; background:linear-gradient(#5B2430, var(--dusk) 75%); }
+[data-theme="autumn"] .newsletter{ --paper-soft:#5A2A33; --ink:#FFF5E4; --ink-soft:#E6C9B4; --line:#94594F; padding:96px 0 190px; color:var(--ink); }
+[data-theme="autumn"] main:has(> .view.active > .contact) ~ .newsletter{ background:var(--dusk); }
+main:has(> .view.active > .contact) ~ .newsletter .au-lanterns{ display:none; }
+[data-theme="autumn"] .newsletter .field::placeholder{ color:#D9B6A4; }
+[data-theme="autumn"] .newsletter .btn:hover{ background:var(--ochre); border-color:var(--ochre); color:#3A2218; }
+[data-theme="autumn"] .newsletter > .wrap{ position:relative; z-index:3; }
+.au-band{ height:220px; margin-top:90px; }
+.au-band.at-bottom{ position:fixed !important; left:0; right:0; bottom:0; height:150px; background:none !important; }
+.au-band.at-bottom .au-lanterns{ display:none; }
+.au-wheat{ position:absolute; left:-30px; right:-30px; bottom:-1px; height:130px; transform-origin:50% 100%; animation:au-sway 5s ease-in-out infinite alternate; }
+.au-wheat.back{ bottom:16px; opacity:.6; animation-duration:7s; animation-direction:alternate-reverse; }
+.au-wheat svg{ display:block; width:100%; height:100%; }
+@keyframes au-sway{ from{ transform:skewX(-4deg); } to{ transform:skewX(5deg); } }
+
+/* -- Harvest table: footer -- */
+[data-theme="autumn"] footer{ background:linear-gradient(#F3DDB4, #EBCB98); --line:#D3AE78; --ink-soft:#6A4A33; }
+[data-theme="autumn"] .foot-note{ background:#fff8; }
+.au-patch{ position:relative; height:120px; margin-top:-56px; margin-bottom:14px; }
+.au-patch svg{ position:absolute; bottom:0; overflow:visible; }
+
+/* -- Falling leaves -- */
+#au-leaves{ position:fixed; inset:0; z-index:55; overflow:hidden; perspective:600px; }
+#au-leaves i{ position:absolute; top:-50px; animation:au-fall var(--t) linear var(--d) infinite; }
+#au-leaves svg, .au-burst svg{ display:block; width:100%; height:100%; overflow:visible; }
+#au-leaves svg{ animation:au-tumble var(--s) ease-in-out infinite alternate; }
+@keyframes au-fall{ 0%{ transform:none; } 25%{ transform:translate(var(--x), 29vh); } 50%{ transform:translate(calc(var(--x) * -.4), 57vh); } 75%{ transform:translate(var(--x), 85vh); } 100%{ transform:translate(0, 115vh); } }
+@keyframes au-tumble{ from{ transform:rotate(-70deg) rotateX(10deg) rotateY(-35deg); } to{ transform:rotate(110deg) rotateX(55deg) rotateY(50deg); } }
+
+@media (max-width: 900px){
+  [data-theme="autumn"] .hero{ padding-top:84px; padding-bottom:200px; }
+  [data-theme="autumn"] .hero-art{ margin-bottom:44px; }
+  [data-theme="autumn"] .hero-art img{ width:230px; }
+  .au-wreath{ width:340px; height:340px; margin:-170px; }
+  .au-lanterns span:nth-child(even){ display:none; }
+  .au-patch svg:nth-child(n+4){ display:none; }
+}
+[data-motion="off"] .au-drop svg{ transition:none; }
+@media (prefers-reduced-motion: reduce){ .au-drop svg{ transition:none; } }

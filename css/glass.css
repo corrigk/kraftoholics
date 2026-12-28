@@ -1,0 +1,97 @@
+/* ============================================================
+   STAINED GLASS THEME
+   The logo is the heart of a rose window. Colored light falls
+   across a stone chapel, and candles burn at the bottom.
+   Only applies while <html data-theme="glass">. js/glass.js draws
+   the windows, frieze and candles; this file styles them.
+============================================================ */
+
+:root[data-theme="glass"]{
+  --paper:#F4EEE3; --paper-soft:#FFFCF6;
+  --ink:#251B30; --ink-soft:#5F5568;
+  --moss:#2A4B9B; --moss-dark:#1E3672;
+  --ochre:#DBA636; --ochre-soft:#F5E3B8;
+  --blush:#DCD6EC; --line:#DAD0C2;
+  --shadow:0 14px 34px rgba(37,27,48,.16);
+  --lead:#251B30; --nave:#1A1230;
+}
+[data-theme="glass"] body{ background:linear-gradient(#E4DBEA, #F6EEDF 460px, var(--paper) 860px) var(--paper); }
+[data-theme="glass"] .view{ overflow-x:clip; }
+
+/* -- Leaded edges; the shop's photos sit in arched windows -- */
+[data-theme="glass"] :is(.product-card, .pd-media, .mini-card, .story-art){ border:2px solid var(--lead); border-radius:120px 120px 6px 6px; }
+[data-theme="glass"] :is(.product-card, .pd-media, .mini-card, .product-media){ overflow:hidden; }
+[data-theme="glass"] .mini-card{ border-radius:90px 90px 6px 6px; }
+[data-theme="glass"] .product-tag{ top:auto; bottom:12px; }
+[data-theme="glass"] :is(.review-card, .modal-panel){ border-radius:6px; }
+[data-theme="glass"] :is(.btn, .add-btn){ border-radius:5px; }
+[data-theme="glass"] .news-form .btn{ border-radius:0 5px 5px 0; }
+[data-theme="glass"] .stock-note.low{ color:#8A5600; }
+[data-theme="glass"] .eyebrow::before{ width:13px; height:13px; flex-shrink:0; border:1.5px solid var(--lead); transform:rotate(45deg); background:conic-gradient(#A8243B 25%, #DBA636 0 50%, #1F7A5A 0 75%, #2A4B9B 0); }
+[data-theme="glass"] .contact .eyebrow::before{ border-color:#fff; background:conic-gradient(#E4546B 25%, #F3C65A 0 50%, #48B58C 0 75%, #6C93E8 0); }
+
+/* The window around the piece you're looking at lights up */
+[data-theme="glass"] .product-media::after{ content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transform:scale(1.3); transition:opacity .6s ease, transform .9s cubic-bezier(.2,.7,.3,1); background:url("../assets/glass.svg") center/122% 122%; }
+[data-theme="glass"] .product-card:is(:hover, :focus-within) .product-media::after{ opacity:1; transform:none; }
+
+/* -- Rose window -- */
+[data-theme="glass"] .hero{ position:relative; z-index:1; padding-top:120px; padding-bottom:150px; }
+[data-theme="glass"] .hero-art{ position:relative; }
+[data-theme="glass"] .hero-art img{ position:relative; z-index:1; max-width:300px; box-shadow:0 0 0 5px var(--lead), 0 0 50px rgba(255,226,150,.6); }
+.sg-rose{ position:absolute; left:50%; top:50%; width:540px; height:540px; margin:-270px; border-radius:50%; box-shadow:0 20px 60px rgba(37,27,48,.3); }
+.sg-rose svg{ display:block; width:100% !important; height:100% !important; max-width:none !important; }
+.sg-rose::after{ content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(transparent, rgba(255,250,220,.6) 40deg, transparent 90deg 180deg, rgba(255,250,220,.45) 225deg, transparent 280deg); animation:sg-turn 24s linear infinite; }
+@keyframes sg-turn{ to{ transform:rotate(1turn); } }
+.sg-pane{ animation:sg-glow var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes sg-glow{ from{ fill-opacity:.72; } to{ fill-opacity:1; } }
+
+/* Light through the window, crossing the page */
+.sg-beams{ position:absolute; inset:-90px 0 -40px; z-index:-1; }
+.sg-beams i{ position:absolute; right:25%; top:calc(50% - 60px); width:150%; height:120px; transform-origin:100% 50%; background:linear-gradient(270deg, var(--c), transparent 82%); clip-path:polygon(0 0, 100% 38%, 100% 62%, 0 100%); animation:sg-sweep var(--t) ease-in-out infinite alternate; }
+@keyframes sg-sweep{ from{ transform:rotate(calc(var(--a) - 5deg)); opacity:.35; } to{ transform:rotate(calc(var(--a) + 5deg)); opacity:.85; } }
+#sg-dust{ position:fixed; inset:0; z-index:55; overflow:hidden; }
+#sg-dust i{ position:absolute; border-radius:50%; background:var(--c); filter:blur(1px); animation:sg-dust var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes sg-dust{ from{ transform:none; opacity:.15; } to{ transform:translate(var(--x), var(--y)); opacity:.75; } }
+
+/* -- Frieze above the banner, newsletter and so on -- */
+.sg-frieze{ position:absolute; left:0; right:0; bottom:100%; height:64px; border-block:4px solid var(--lead); overflow:hidden; background:var(--lead); }
+.sg-frieze svg{ display:block; width:100% !important; height:56px !important; }
+.sg-frieze::after{ content:""; position:absolute; inset:0; background:linear-gradient(100deg, transparent 42%, rgba(255,252,225,.65) 50%, transparent 58%) 0 0/220% 100%; animation:sg-shine 9s ease-in-out infinite; }
+@keyframes sg-shine{ from{ background-position:160% 0; } 60%, to{ background-position:-60% 0; } }
+[data-theme="glass"] .impact-banner{ position:relative; background:#7A1C31; }
+[data-theme="glass"] .trust .wrap{ border-top:none; }
+
+/* -- The dark chapel: contact, newsletter, footer -- */
+[data-theme="glass"] .contact{ position:relative; background:linear-gradient(#33234F, var(--nave)); overflow:hidden; }
+[data-theme="glass"] .contact > .wrap{ position:relative; z-index:1; }
+.sg-lancets{ position:absolute; inset:0; display:flex; justify-content:space-around; align-items:flex-start; padding:40px 3% 0; opacity:.2; }
+.sg-lancets svg{ width:clamp(90px, 15vw, 220px); height:auto; }
+.sg-lancets svg:nth-child(even){ margin-top:36px; }
+[data-theme="glass"] :is(.newsletter, .sg-band){ position:relative; border:none; background:linear-gradient(#2B1D45, var(--nave)); }
+[data-theme="glass"] .newsletter{ --paper-soft:#3A2B58; --ink:#FBF6EA; --ink-soft:#CFC4DE; --line:#6C5A92; margin-top:64px; padding:72px 0 150px; color:var(--ink); }
+[data-theme="glass"] main:has(> .view.active > .contact) ~ .newsletter{ margin-top:0; background:var(--nave); }
+main:has(> .view.active > .contact) ~ .newsletter .sg-frieze{ display:none; }
+[data-theme="glass"] .newsletter .field::placeholder{ color:#B9ACD0; }
+[data-theme="glass"] .newsletter .btn:hover{ background:var(--ochre); border-color:var(--ochre); color:#251B30; }
+[data-theme="glass"] .newsletter > .wrap{ position:relative; z-index:2; }
+.sg-band{ height:130px; margin-top:150px; }
+.sg-band.at-bottom{ position:fixed !important; left:0; right:0; bottom:0; }
+.sg-candles{ position:absolute; left:0; right:0; bottom:0; height:128px; display:flex; justify-content:space-around; align-items:flex-end; padding:0 2%; overflow:hidden; border-bottom:6px solid #4A3622; }
+.sg-candles::before{ content:""; position:absolute; inset:0; background:radial-gradient(ellipse 60% 90% at 50% 100%, rgba(255,186,84,.38), transparent); animation:sg-flicker 3.4s ease-in-out infinite alternate; }
+.sg-candles svg{ position:relative; overflow:visible; flex:none; }
+.sg-flame{ transform-box:fill-box; transform-origin:50% 100%; animation:sg-flicker var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes sg-flicker{ 0%{ transform:scale(.92, .86) skewX(-3deg); opacity:.85; } 35%{ transform:scale(1.04, 1.06) skewX(2deg); opacity:1; } 70%{ transform:scale(.96, .94) skewX(4deg); opacity:.92; } to{ transform:scale(1.02, 1.12) skewX(-2deg); opacity:1; } }
+[data-theme="glass"] footer{ --paper-soft:#33284A; --ink:#F6EFE2; --ink-soft:#BDB2C9; --line:#4B3E63; --moss:#F0C868; --moss-dark:#F6E2AE; --ochre-soft:#4B3A2C; background:#201738; color:var(--ink); padding-top:48px !important; }
+.sg-shard{ clip-path:polygon(50% 0, 100% 40%, 74% 100%, 12% 78%); }
+
+@media (max-width: 900px){
+  [data-theme="glass"] .hero{ padding-top:96px; padding-bottom:110px; }
+  [data-theme="glass"] .hero-art{ margin-bottom:64px; }
+  [data-theme="glass"] .hero-art img{ width:200px; }
+  .sg-rose{ width:356px; height:356px; margin:-178px; }
+  .sg-beams i{ right:50%; top:220px; }
+  .sg-lancets svg:nth-child(n+4){ display:none; }
+  .sg-candles svg:nth-child(n+8){ display:none; }
+}
+[data-motion="off"][data-theme="glass"] .product-media::after{ transition:none; }
+@media (prefers-reduced-motion: reduce){ [data-theme="glass"] .product-media::after{ transition:none; } }
