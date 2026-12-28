@@ -21,22 +21,10 @@
      "Classic Ink" is the default above (no attribute needed).
      Each of these overrides just the color tokens — every other
      rule in this file (layout, spacing, fonts) stays the same,
-     so any theme drops in cleanly. Set via <html data-theme="..."> —
+     so any theme drops in cleanly. The two themes with moving
+     effects have their own files: bloom.css and ocean.css (teal). Set via <html data-theme="..."> —
      applied automatically by js/main.js based on what's saved in
      the admin dashboard's Theme tab. */
-
-  :root[data-theme="teal"]{
-    --paper: #EAF3F3;
-    --paper-soft: #F5FAFA;
-    --ink: #1F3B3B;
-    --ink-soft: #4F6E6E;
-    --moss: #1E7F82;
-    --moss-dark: #14595C;
-    --ochre: #E0A458;
-    --ochre-soft: #F3DCB8;
-    --blush: #BFE3E0;
-    --line: #C7DCDC;
-  }
 
   :root[data-theme="flowers"]{
     --paper: #FBF1F4;

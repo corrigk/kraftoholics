@@ -700,7 +700,7 @@ document.getElementById("copyEmailsBtn").addEventListener("click", async () => {
 const THEMES = [
   { id:"bloom", name:"Enchanted Bloom", desc:"The logo's flower grows into vines across the site, with drifting pollen and petals.", swatches:["#F4F1F8","#6B4E9B","#6F8F72","#D8A23A"] },
   { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look.", swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] },
-  { id:"teal", name:"Teal Ocean", desc:"Seafoam whites, deep teal and sandy accents.", swatches:["#EAF3F3","#1E7F82","#E0A458","#1F3B3B"] },
+  { id:"teal", name:"Teal Ocean", desc:"The logo floats in rolling waves, bubbles drift up, and the tide washes over a sandy shore.", swatches:["#EAF5F4","#17747C","#F5E6C8","#143C44"] },
   { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones.", swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] },
   { id:"winter", name:"Winter", desc:"Icy blues, frost white and a cranberry accent.", swatches:["#EDF1F5","#3B6E91","#C65B5B","#1E2A38"] }
 ];

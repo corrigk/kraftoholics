@@ -22,11 +22,13 @@ to make it real.
 ├── admin.html               the admin dashboard (product/order/message manager)
 ├── css/styles.css           all styling for both pages
 ├── css/bloom.css            the Enchanted Bloom theme
+├── css/ocean.css            the Teal Ocean theme
 ├── js/
 │   ├── supabaseClient.js    ← put your Supabase URL & key here (step 5)
 │   ├── main.js               public site logic
 │   ├── admin.js               admin dashboard logic
-│   └── garden.js              draws the Enchanted Bloom vines
+│   ├── garden.js              draws the Enchanted Bloom vines
+│   └── ocean.js               adds the Teal Ocean waves and bubbles
 ├── assets/                  your logo, and the flower art traced from it
 ├── supabase/
 │   ├── schema.sql            database setup — run this first
