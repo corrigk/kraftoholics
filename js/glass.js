@@ -14,7 +14,7 @@
 
   /* ---------------- ROSE WINDOW ---------------- */
   function rose(){
-    let g = `<circle r="298" fill="${LEAD}"/>`;
+    let g = `<circle r="294" fill="url(#sgSky)" stroke="none"/>`;
     for(let i = 0; i < 12; i++){
       const a = i * 30, at = `transform="rotate(${a})"`, odd = i % 2;
       // Petals round the logo, split down the middle
@@ -27,14 +27,15 @@
       g += pane(`M${polar(258, 3)}A258 258 0 0 0 ${polar(258, -3)}L${polar(288, -10)}A288 288 0 0 1 ${polar(288, 10)}Z`, odd ? VIOLET : GREEN, at);
       g += pane(`M${polar(216, 15)}L${polar(180, 12)}L${polar(174, 15)}L${polar(180, 18)}Z`, SKY, at);
     }
-    return `<svg viewBox="-300 -300 600 600"><g stroke="${LEAD}" stroke-width="4" stroke-linejoin="round">${g}<circle r="292" fill="none" stroke="#8C7A5C" stroke-width="7"/><circle r="296.500" fill="none" stroke-width="3"/></g></svg>`;
+    const glare = `<g fill="#fff" stroke="none"><path opacity=".3" d="M-262 -80C-240 -170 -170 -240 -80 -266L-40 -274C-150 -230 -228 -150 -262 -40Z"/><path opacity=".18" d="M96 262C176 236 236 176 262 96L270 60C248 160 176 236 70 270Z"/></g>`;
+    return `<svg viewBox="-300 -300 600 600"><defs><radialGradient id="sgSky"><stop offset=".5" stop-color="#FFFDF0" stop-opacity=".95"/><stop offset=".8" stop-color="#EAF4FB" stop-opacity=".6"/><stop offset="1" stop-color="#D5E6F5" stop-opacity=".45"/></radialGradient></defs><g stroke="${LEAD}" stroke-width="3.200" stroke-linejoin="round">${g}<circle r="292" fill="none" stroke="#8C7A5C" stroke-width="7"/><circle r="296.500" fill="none" stroke-width="3"/></g>${glare}</svg>`;
   }
 
   /* ---------------- FRIEZE ---------------- */
   let ids = 0;
   function frieze(){
     const id = `sgFrieze${ids++}`;
-    const p = (d, c) => `<path fill="${c}" d="${d}"/>`;
+    const p = (d, c) => `<path fill="${c}" fill-opacity=".6" d="${d}"/>`;
     return `<svg><defs><pattern id="${id}" width="168" height="56" patternUnits="userSpaceOnUse"><g stroke="${LEAD}" stroke-width="3" stroke-linejoin="round">`
       + p("M0 0H42L0 28Z", BLUE) + p("M42 0H84V28Z", SKY) + p("M0 28L42 56H0Z", GREEN) + p("M42 56L84 28V56Z", BLUE)
       + p("M84 0H126L84 28Z", VIOLET) + p("M126 0H168V28Z", RUBY) + p("M84 28L126 56H84Z", RUBY) + p("M126 56L168 28V56Z", GREEN)
@@ -57,7 +58,7 @@
   }
   function candle(i){
     const cup = [RUBY, BLUE, GOLD, GREEN, VIOLET][i * 3 % 5], h = 42 + i * 17 % 26, w = 30;
-    return `<svg width="${w}" height="${h + 34}" viewBox="0 0 ${w} ${h + 34}"><g class="sg-flame" style="--t:${1.3 + i * 7 % 9 * .17}s;--d:-${i * 5 % 7 * .4}s"><circle cx="15" cy="18" r="17" fill="#FFC965" opacity=".22"/><path fill="#FFB43C" d="M15 2C22 13 24 20 21 27C19 32 11 32 9 27C6 20 9 12 15 2Z"/><path fill="#FFF3C4" d="M15 14C19 20 19 25 17.500 28H12.500C11 25 11 20 15 14Z"/></g><path stroke="#3B2A1C" stroke-width="1.600" d="M15 28V36"/><path fill="#FFF6E0" d="M5 35H25V46H5Z"/><path fill="${cup}" fill-opacity=".88" stroke="#1A1230" stroke-width="1.500" d="M2 42H28L26 ${h + 33}H4Z"/><path fill="#fff" opacity=".35" d="M6 47H9L9.500 ${h + 26}H7Z"/></svg>`;
+    return `<svg width="${w}" height="${h + 34}" viewBox="0 0 ${w} ${h + 34}"><g class="sg-flame" style="--t:${1.3 + i * 7 % 9 * .17}s;--d:-${i * 5 % 7 * .4}s"><circle cx="15" cy="18" r="17" fill="#FFC965" opacity=".22"/><path fill="#FFB43C" d="M15 2C22 13 24 20 21 27C19 32 11 32 9 27C6 20 9 12 15 2Z"/><path fill="#FFF3C4" d="M15 14C19 20 19 25 17.500 28H12.500C11 25 11 20 15 14Z"/></g><path stroke="#3B2A1C" stroke-width="1.600" d="M15 28V36"/><path fill="#FFF6E0" d="M5 35H25V46H5Z"/><path fill="${cup}" fill-opacity=".62" stroke="#1A1230" stroke-width="1.500" d="M2 42H28L26 ${h + 33}H4Z"/><path fill="#fff" opacity=".35" d="M6 47H9L9.500 ${h + 26}H7Z"/></svg>`;
   }
 
   /* ---------------- BUILDING THE SCENE ---------------- */

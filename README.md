@@ -22,7 +22,7 @@ to make it real.
 ├── admin.html               the admin dashboard (product/order/message manager)
 ├── css/styles.css           all styling for both pages
 ├── css/bloom.css            the Enchanted Bloom theme
-├── css/ocean.css, winter.css, glass.css, autumn.css, starry.css,
+├── css/ocean.css, winter.css, glass.css, autumn.css, amalfi.css, starry.css,
 │   watercolor.css           one file per moving theme
 ├── css/palettes.css         extra colors for Bloom, Ocean and Winter
 ├── js/
@@ -32,7 +32,7 @@ to make it real.
 │   ├── garden.js              draws the Enchanted Bloom vines
 │   ├── photos.js              product photos and cropping (dashboard)
 │   ├── scene.js               shared by the theme files below
-│   └── ocean.js, winter.js, glass.js, autumn.js, starry.js,
+│   └── ocean.js, winter.js, glass.js, autumn.js, amalfi.js, starry.js,
 │       watercolor.js          draw each theme's moving scenery
 ├── assets/                  your logo, and the flower art traced from it
 ├── supabase/

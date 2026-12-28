@@ -1,89 +1,219 @@
 /* ============================================================
    KRAFTOHOLICS — STARRY NIGHT
-   Draws the swirling sky, constellations, hills with a chapel, and
-   fireflies. Does nothing unless the "starry" theme is on.
-   Styles: css/starry.css. Needs scene.js first.
+   Paints the sky, cypress, hills and village stroke by stroke,
+   after Van Gogh's painting. New strokes keep landing along the
+   swirls, so the paint slowly moves. Does nothing unless the
+   "starry" theme is on. Styles: css/starry.css. Needs scene.js first.
 ============================================================ */
 (function(){
-  function seeded(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
-  function stars(count, seed, depth = 100){
-    const rnd = seeded(seed);
-    return Array.from({ length:count }, () => { const s = (1 + rnd() * rnd() * 3).toFixed(1);
-      return `<i class="st-star" style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * depth).toFixed(1)}%;width:${s}px;height:${s}px;--t:${(1.6 + rnd() * 4).toFixed(1)}s;--d:-${(rnd() * 5).toFixed(1)}s"></i>`; }).join("");
-  }
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const paints = (...list) => list.map(rgb);
+  // Dark to light, as they'd sit on the palette
+  const SKY = paints("#152F66", "#1C4080", "#28569C", "#3B74B4", "#6A9FC8", "#A8C9D6");
+  const SWIRL = paints("#1C4080", "#3B74B4", "#7FB0CC", "#C5DCD8", "#E9EFD6");
+  const GLOW = paints("#FFF6C9", "#FBDD62", "#F5C437", "#EFE08E", "#BFD8B0", "#7FB3C6");
+  const TREE = paints("#0B1A1C", "#142A24", "#24402C", "#41502C", "#5B4A2A");
+  const HILLS = [paints("#2B5792", "#3F73AC", "#5F95C2", "#234A82"), paints("#1A3C70", "#25528A", "#163260", "#356A9E"), paints("#0F2138", "#16302F", "#234434", "#0E1C33")];
 
-  /* ---------------- SWIRLS, in long brush dashes ---------------- */
-  function swirl(w, turns, colors, style, seed){
-    const rnd = seeded(seed);
-    let g = "";
-    for(let k = 0; k < 7; k++){
-      let d = "";
-      const from = k * Math.PI * 2 / 7;
-      for(let i = 0; i <= 60; i++){
-        const t = i / 60, a = from + t * turns * Math.PI * 2, r = 100 * Math.pow(1 - t, .8) + 4;
-        d += `${i ? "L" : "M"}${(r * Math.cos(a)).toFixed(1)} ${(r * .8 * Math.sin(a)).toFixed(1)}`;
+  function painting(box, o){
+    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+    box.append(canvas);
+    let w = 0, h = 0, whirls = [], moon = null, words = [], seed = 1;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const pick = (list, v) => list[Math.max(0, Math.min(list.length - 1, Math.floor(v * list.length)))];
+
+    /* ---- where things are ---- */
+    const hillY = (k, x) => h - [168, 118, 56][k] - [30, 22, 14][k] * Math.sin(x / [210, 170, 240][k] + k * 2 + 1) - [22, 12, 5][k] * Math.sin(x / 90 + k) - (k < 2 ? 44 * Math.pow(x / w, 2) : 0);
+    const trees = () => (o.trees || []).map(([x, tall, wide]) => ({ x:x < 0 ? w + x : x, top:h - tall, half:wide / 2 }));
+    function inTree(x, y, extra = 0){
+      return trees().some(t => {
+        const v = (y - t.top + extra) / (h - t.top + extra);
+        if(v < 0) return false;
+        const width = t.half * Math.pow(Math.sin(Math.min(1, v * .8 + .02) * Math.PI * .62), 1.3) * (1 + .16 * Math.sin(y / 17) + .1 * Math.sin(y / 7));
+        return Math.abs(x - t.x - 7 * Math.sin(y / 46)) < width + extra;
+      });
+    }
+    // 1 behind words, fading to 0: the paint stays dark and quiet there
+    function quiet(x, y){
+      let q = 0;
+      for(const r of words){
+        const d = Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+        q = Math.max(q, 1 - d / 90);
       }
-      g += `<path class="curl" style="--t:${(18 + rnd() * 16).toFixed(0)}s" stroke="${colors[k % colors.length]}" stroke-width="${(1.3 + rnd() * 1.6).toFixed(1)}" d="${d}"/>`;
+      return q;
     }
-    return `<svg viewBox="-104 -84 208 168" width="${w}" height="${w * .81}" style="${style}">${g}</svg>`;
-  }
-  // Wind blowing through the whole sky
-  function wind(){
-    const rnd = seeded(8), cols = ["#6C7BE0", "#4C56B8", "#8FA6F2", "#D9BE74"];
-    let g = "";
-    for(let k = 0; k < 9; k++){
-      const y = 40 + k * 21;
-      g += `<path class="curl" style="--t:${(26 + rnd() * 18).toFixed(0)}s" stroke="${cols[k % 4]}" stroke-width="${(1.6 + rnd() * 1.8).toFixed(1)}" d="M-40 ${y + 60}C180 ${y - 60} 330 ${y + 110} 540 ${y + 30}S880 ${y - 70} 1080 ${y + 40} 1400 ${y + 10} 1500 ${y - 30}"/>`;
+
+    /* ---- which way the brush goes ---- */
+    function angle(x, y){
+      const a = .4 * Math.sin(x / 190 + y / 260) + .22 * Math.sin(x / 71 - y / 120);
+      let vx = Math.cos(a), vy = Math.sin(a);
+      for(const s of whirls){
+        const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy) || 1;
+        const pull = s.inner ? 6 * Math.exp(-Math.pow(Math.max(0, d - s.inner) / (s.r - s.inner), 2) * 1.6) : 5 * Math.exp(-Math.pow(d / s.r, 2) * 1.5);
+        vx += pull * (-dy * s.turn - dx * (s.curl || 0)) / d;
+        vy += pull * (dx * s.turn - dy * (s.curl || 0)) / d;
+      }
+      return Math.atan2(vy, vx);
     }
-    return `<svg viewBox="0 0 1440 340" preserveAspectRatio="none" style="left:0;top:26%;width:100%;height:58%;opacity:.2">${g}</svg>`;
+    /* ---- which paint it carries ---- */
+    function color(x, y, t){
+      const q = quiet(x, y);
+      let c = null;
+      for(const s of whirls){
+        const d = Math.hypot(x - s.x, y - s.y);
+        if(s.curl){
+          if(d < s.r * (1.02 + rnd() * .14)){
+            const arm = .5 + .5 * Math.sin(Math.atan2(y - s.y, x - s.x) * 2 * s.turn - d / s.r * 9 + t * 1.2);
+            c = pick(SWIRL, arm * .8 + rnd() * .22);
+          }
+        } else {
+          const v = (d - (s.inner || 0)) / (s.r - (s.inner || 0));
+          if(v < 1 && rnd() > v * v * .9) c = pick(GLOW, s.inner ? v * .8 + .12 + .1 * Math.sin(v * 17 - t * 2) + rnd() * .12 : v * .95 + .1 * Math.sin(v * 13 - t * 2) + rnd() * .1);
+        }
+      }
+      if(!c){
+        const band = .5 + .5 * Math.sin((y + 34 * Math.sin(x / 165) + 15 * Math.sin(x / 63)) / 21 - t * .5);
+        c = pick(SKY, (.1 + band * .62 + rnd() * .3) * (1 - .55 * q));
+      }
+      if(q > 0) c = c.map((n, i) => n + (SKY[0][i] - n) * Math.min(.8, q * .8));
+      const light = (rnd() - .5) * 16;
+      return c.map(n => Math.round(n + light));
+    }
+
+    function dab(x, y, len, wide, c, turn){
+      const step = len / 4;
+      ctx.lineCap = "round";
+      ctx.lineWidth = wide;
+      ctx.strokeStyle = `rgb(${c})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for(let i = 0; i < 4; i++){ const a = turn(x, y); x += Math.cos(a) * step; y += Math.sin(a) * step; ctx.lineTo(x, y); }
+      ctx.stroke();
+      // A thin ridge of thicker paint along some strokes
+      if(rnd() > .62){ ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${c.map(n => Math.min(255, n + 46))},.55)`; ctx.stroke(); }
+    }
+    const inSky = (x, y) => (!o.town || y < hillY(0, x) - 8) && !inTree(x, y, 9);
+    const skyDab = t => {
+      const x = rnd() * (w + 30) - 15, y = rnd() * h;
+      if(inSky(x, y)) dab(x, y, 13 + rnd() * 13, 4 + rnd() * 2.6, color(x, y, t), angle);
+    };
+
+    /* ---- the village ---- */
+    function village(){
+      const line = "#081428", y0 = x => hillY(1, x) + 26, k = w < 720 ? .8 : 1;
+      const shape = (fill, pts) => { ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineJoin = "round"; ctx.lineWidth = 2; ctx.strokeStyle = line; ctx.stroke(); };
+      const lit = (a, b, c, d) => { ctx.fillStyle = "#FFD658"; ctx.fillRect(a, b, c, d); ctx.fillStyle = "#FFF1A8"; ctx.fillRect(a + 1, b + 1, c / 2, d / 2); };
+      const at = o.town * w;
+      const walls = ["#2E5A8A", "#3C6C98", "#274C78", "#4B7A9E"], roofs = ["#17305A", "#5A4A42", "#1E3D68", "#6B5340"];
+      [-190, -150, -104, -60, 62, 104, 150, 196, 240, -128, -80, 84, 128, 176].forEach((dx, i) => {
+        const x = at + dx * k, front = i > 8, y = y0(x) + (front ? 22 : 0), W = (26 + (i * 7) % 12) * k, H = (13 + (i * 5) % 7) * k;
+        shape(walls[i % 4], [[x, y], [x, y - H], [x + W, y - H], [x + W, y]]);
+        shape(roofs[i % 4], [[x - 3, y - H], [x + W * .3, y - H - 11 * k], [x + W * .78, y - H - 11 * k], [x + W + 3, y - H]]);
+        if(i % 3 !== 1) lit(x + W * .22, y - H * .7, 5 * k, 6 * k);
+        if(i % 2) lit(x + W * .62, y - H * .7, 5 * k, 6 * k);
+      });
+      const cy = y0(at) + 16;
+      shape("#3C6C98", [[at - 6 * k, cy], [at - 6 * k, cy - 34 * k], [at + 34 * k, cy - 34 * k], [at + 34 * k, cy]]);
+      shape("#17305A", [[at - 9 * k, cy - 32 * k], [at + 2 * k, cy - 50 * k], [at + 28 * k, cy - 50 * k], [at + 38 * k, cy - 32 * k]]);
+      shape("#4B7A9E", [[at - 18 * k, cy], [at - 18 * k, cy - 58 * k], [at - 2 * k, cy - 58 * k], [at - 2 * k, cy]]);
+      shape("#17305A", [[at - 21 * k, cy - 57 * k], [at - 10 * k, cy - 132 * k], [at + 1 * k, cy - 57 * k]]);
+      lit(at - 13 * k, cy - 48 * k, 6 * k, 10 * k); lit(at + 7 * k, cy - 24 * k, 6 * k, 11 * k); lit(at + 20 * k, cy - 24 * k, 6 * k, 11 * k);
+    }
+
+    /* ---- the whole picture ---- */
+    function paint(){
+      w = box.clientWidth; h = box.clientHeight;
+      if(!w || !h) return;
+      const sharp = Math.min(1.5, devicePixelRatio || 1);
+      canvas.width = w * sharp; canvas.height = h * sharp;
+      ctx.setTransform(sharp, 0, 0, sharp, 0, 0);
+      seed = 77;
+      const home = box.getBoundingClientRect(), place = el => { const r = el.getBoundingClientRect(); return { x:r.left - home.left, y:r.top - home.top, w:r.width, h:r.height }; };
+      words = (o.words || []).map(s => document.querySelector(s)).filter(Boolean).map(place).filter(r => r.w);
+      whirls = o.stars(w, h).map(([x, y, r]) => ({ x, y, r, turn:1 })).filter(s => quiet(s.x, s.y) < .35);
+      for(const [x, y, r, turn] of o.swirls(w, h)) whirls.push({ x, y, r, turn, curl:.22 });
+      moon = o.moon && document.querySelector(o.moon);
+      if(moon){ const m = place(moon); whirls.push({ x:m.x + m.w / 2, y:m.y + m.h / 2, inner:m.w / 2 - 6, r:m.w * (w < 720 ? .76 : .9), turn:1 }); }
+
+      ctx.fillStyle = "#1A3A76";
+      ctx.fillRect(0, 0, w, h);
+      for(let i = w * h / 62; i > 0; i--) skyDab(0);
+      if(o.town){
+        HILLS.forEach((mix, k) => {
+          ctx.beginPath(); ctx.moveTo(0, h);
+          for(let x = 0; x <= w + 12; x += 12) ctx.lineTo(x, hillY(k, x));
+          ctx.lineTo(w, h); ctx.fillStyle = `rgb(${mix[0]})`; ctx.fill();
+          const slope = (x, y) => Math.atan2(hillY(k, x + 6) - hillY(k, x - 6), 12) + .12 * Math.sin(y / 9);
+          for(let i = w * 80 / 45; i > 0; i--){
+            const x = rnd() * w, top = hillY(k, x), y = top + 3 + rnd() * (k === 2 ? h - top : 92);
+            dab(x, y, 14 + rnd() * 16, 4 + rnd() * 3, pick(mix, rnd()), slope);
+          }
+          ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(8,20,40,.75)"; ctx.beginPath();
+          for(let x = 0; x <= w + 12; x += 12) ctx.lineTo(x, hillY(k, x));
+          ctx.stroke();
+          if(k === 1) village();
+        });
+      }
+      for(const t of trees()){
+        for(let pass = 0; pass < 2; pass++) for(let i = (h - t.top) * t.half / 9; i > 0; i--){
+          const x = t.x + (rnd() - .5) * t.half * 2.6, y = t.top + rnd() * (h - t.top + 20);
+          if(inTree(x, y)) dab(x, y, -(16 + rnd() * 20), 3.5 + rnd() * 3, pick(TREE, Math.pow(rnd(), pass ? 1 : 2.4)), (a, b) => Math.PI / 2 + .38 * Math.sin(b / 23 + a / 11));
+        }
+      }
+    }
+
+    paint();
+    let redo;
+    const size = new ResizeObserver(() => {
+      if(!canvas.isConnected) return size.disconnect();
+      if(box.clientWidth === w && box.clientHeight === h) return;
+      clearTimeout(redo);
+      redo = setTimeout(paint, w ? 150 : 0);
+    });
+    size.observe(box);
+    if(o.still) return;
+
+    // Keep painting: a few strokes at a time, only while it's on screen.
+    let seen = false, last = 0, clock = 0;
+    const eye = new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if(seen && !was) requestAnimationFrame(tick); });
+    eye.observe(box);
+    function tick(now){
+      if(!canvas.isConnected) return eye.disconnect();
+      if(!seen) return;
+      if(now - last > 45){
+        clock += Math.min(.1, (now - last) / 1000);
+        last = now;
+        if(w) for(let i = Math.min(150, w * h / 11000); i > 0; i--) skyDab(clock);
+      }
+      requestAnimationFrame(tick);
+    }
   }
 
-  /* ---------------- CONSTELLATIONS ---------------- */
-  // Points, then the order to join them (M starts a new line).
-  const FIGURES = {
-    flower: [[[0,-60],[24,-44],[30,-16],[10,4],[-10,4],[-30,-16],[-24,-44],[0,-24],[0,40],[2,84],[30,46],[-28,58]], "M0 1 2 3 4 5 6 0 7M7 2M7 5M7 8 9M8 10M8 11"],
-    cross: [[[0,-70],[0,-30],[-38,-30],[38,-30],[0,16],[0,70]], "M0 1 4 5M2 1 3"],
-    heart: [[[0,-22],[20,-46],[46,-36],[48,-6],[24,26],[0,50],[-24,26],[-48,-6],[-46,-36],[-20,-46]], "M0 1 2 3 4 5 6 7 8 9 0"],
-    dove: [[[-60,-8],[-34,-22],[-12,-10],[8,-52],[36,-62],[26,-18],[58,4],[70,20],[22,18],[-14,14]], "M0 1 2 3 4 5 6 7 8 9 2"]
-  };
-  function constellation(name, size, style, delay){
-    const [pts, order] = FIGURES[name];
-    const d = order.split("M").filter(Boolean).map(run => "M" + run.trim().split(" ").map(i => pts[i].join(" ")).join("L")).join("");
-    return `<svg viewBox="-80 -90 160 180" width="${size}" height="${size * 1.125}" style="${style}"><path class="line" pathLength="1" style="--d:${delay}s" d="${d}"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7" fill="#F2CB69" opacity=".16"/><circle cx="${x}" cy="${y}" r="${i % 3 ? 2.2 : 3.2}" fill="#FFF6D8"/>`).join("")}</svg>`;
-  }
-
-  /* ---------------- HILLS ---------------- */
-  const at = (x, b, w, h, box, art) => `<svg viewBox="${box}" style="width:${w}px !important;height:${h}px !important;left:${x}%;bottom:${b}px">${art}</svg>`;
-  const cypress = (x, b, h, c) => at(x, b, h * .3, h, "-15 0 30 100", `<path fill="${c}" d="M0 0C4 14 7 20 6 30C12 40 9 50 13 62C15 80 10 92 3 100H-3C-10 92 -15 80 -13 62C-9 50 -12 40 -6 30C-7 20 -4 14 0 0Z"/>`);
-  const house = (x, b, w, c, k) => at(x, b, w, w * .8, "0 0 50 40", `<path fill="${c}" d="M2 18L25 2L48 18V40H2Z"/><path fill="${c}" d="M35 2H41V12H35Z"/><path class="st-win" style="--d:-${k}s" d="M11 22H19V31H11ZM30 22H38V31H30Z"/>`);
-  const chapel = (x, b, w, c) => at(x, b, w, w * 1.15, "0 0 100 115", `<path fill="${c}" d="M30 115V46L42 14L42 8H39V5H42V0H45V5H48V8H45V14L57 46V62L78 74L96 88V115Z"/><path class="st-win" d="M39 60C39 52 48 52 48 60V74H39ZM39 115V96C39 88 48 88 48 96V115ZM64 104V92C64 87 70 87 70 92V104ZM79 104V94C79 90 84 90 84 94V104Z"/><circle class="st-win" cx="43.500" cy="42" r="3.500"/>`);
-  function hills(){
-    const mid = "#17163C", near = "var(--hill-near)";
-    return `<i></i>${house(15, 128, 26, mid, 1)}${house(19, 126, 20, mid, 3)}${cypress(22, 118, 44, mid)}${cypress(60, 118, 52, mid)}${house(64, 116, 24, mid, 2)}${cypress(88, 128, 48, mid)}`
-      + `<i></i>${chapel(33, 62, 92, near)}${house(40, 58, 36, near, 4)}${house(28, 66, 32, near, 2.500)}${house(72, 62, 38, near, 1.500)}${cypress(5, 50, 170, near)}${cypress(8, 50, 116, near)}${cypress(44, 48, 84, near)}${cypress(80, 58, 96, near)}${cypress(96, 50, 150, near)}<i></i>`;
-  }
-
-  /* ---------------- BUILDING THE SCENE ---------------- */
-  const BLUES = ["#7F8EF0", "#5663C8", "#A9BAF8", "#F2CB69"], GOLDS = ["#F2CB69", "#FBE3A0", "#8FA0F0"];
+  /* ---------------- THE THREE PICTURES ---------------- */
   function build(add, still){
-    add(document.body, "div", "fx", stars(innerWidth < 720 ? 50 : 110, 17), true).id = "st-stars";
+    const wide = innerWidth > 900;
     const hero = document.querySelector(".hero");
-    if(hero) add(hero, "div", "fx st-swirls", wind()
-      + swirl(330, 1.7, BLUES, "left:39%;top:3%;opacity:.3", 5) + swirl(210, 1.5, GOLDS, "right:1%;top:44%;opacity:.4", 6) + swirl(230, 1.6, BLUES, "left:-3%;top:50%;opacity:.2", 9)
-      + stars(46, 3, 70) + `<b class="st-shoot" style="left:52%;top:9%;--d:2s"></b><b class="st-shoot" style="left:92%;top:4%;--d:9.500s"></b>`);
-    const art = document.querySelector(".hero-art");
-    if(art) add(art, "div", "fx st-halo", [[118, .5, 50], [90, .38, 70], [58, .28, 90], [22, .18, 120]].map(([inset, o, t]) => `<i style="--in:${inset / 6.2}%;--o:${o};--t:${t}s"></i>`).join(""), true);
-    const banner = document.querySelector(".impact-banner");
-    if(banner) add(banner, "div", "fx st-hills", hills(), true);
+    if(hero) painting(add(hero, "div", "fx st-paint", "", true), {
+      still, moon:".hero-art img", words:[".hero h1", ".hero .sub", ".hero-badges", ".hero .eyebrow"], town:wide ? .64 : .55,
+      trees:wide ? [[Math.max(46, (innerWidth - 1160) / 4), 500, 118], [Math.max(108, (innerWidth - 1160) / 4 + 62), 270, 70]] : [[26, 330, 74], [62, 190, 44]],
+      stars:(w, h) => wide ? [[w * .955, 92, 58], [w * .57, 66, 46], [w * .3, 40, 34], [w * .985, h * .46, 44], [w * .19, h - 300, 40], [w * .9, h - 330, 40], [w * .74, h - 285, 32], [w * .53, h * .4, 30]]
+        : [[w * .1, 46, 34], [w * .92, 60, 40], [w * .88, h - 300, 34], [w * .3, h - 290, 26]],
+      swirls:(w, h) => wide ? [[w * .47, h - 282, 92, -1], [w * .47 + 134, h - 258, 58, 1]] : [[w * .56, h - 280, 62, -1]]
+    });
     const contact = document.querySelector(".contact");
-    if(contact) add(contact, "div", "fx st-map", stars(70, 7) + constellation("flower", 230, "right:3%;top:5%", 0) + constellation("dove", 170, "left:46%;top:8%", -5) + constellation("heart", 130, "right:7%;bottom:6%", -10), true);
+    if(contact) painting(add(contact, "div", "fx st-paint", "", true), {
+      still, words:[".contact .section-head", ".contact-form", ".contact-info"],
+      stars:(w, h) => [[w * .93, 90, 60], [w * .72, 60, 40], [w * .97, h * .52, 44], [w * .82, h - 70, 40], [w * .03, h * .3, 34], [w * .05, h - 60, 44]],
+      swirls:(w, h) => wide ? [[w * .8, h * .3, 88, -1], [w * .8 - 130, h * .24, 52, 1]] : []
+    });
 
     const { band, footer } = khBand(add, "fx st-band");
-    add(band, "div", "fx st-hills", hills(), true);
-    if(footer) add(band, "div", "fx st-map", constellation("cross", 110, "left:43%;top:20px", -3), true);
-
-    if(!still) add(document.body, "div", "fx", Array.from({ length:innerWidth < 720 ? 10 : 20 }, () =>
-      `<i style="left:${Math.random() * 100}%;top:${25 + Math.random() * 75}%;--x:${Math.random() * 160 - 80}px;--y:${Math.random() * 120 - 60}px;--t:${12 + Math.random() * 12}s;--d:-${Math.random() * 20}s"></i>`).join("")).id = "st-flies";
+    painting(add(band, "div", "fx st-paint", "", true), {
+      still, words:footer ? [".newsletter > .wrap"] : [], town:wide ? .3 : .42,
+      trees:wide ? [[-90, 330, 104], [-150, 200, 62]] : [[-34, 230, 60]],
+      stars:(w, h) => [[w * .06, h - 270, 40], [w * .48, h - 250, 36], [w * .7, h - 262, 44], [w * .88, 50, 34]],
+      swirls:(w, h) => wide ? [[w * .58, h - 246, 58, -1]] : []
+    });
   }
   khScene({ theme:"starry", build, burst:{ className:"st-burst", html:"<i></i>" } });
 })();

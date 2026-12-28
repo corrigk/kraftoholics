@@ -678,8 +678,9 @@ const THEMES = [
     { id:"christmas", name:"Christmas", swatches:["#F7F3EB","#2C6145","#B3262E","#F6CF65"] },
     { id:"twilight", name:"Lavender Twilight", swatches:["#BFB3E2","#F8DDE5","#5F5299","#A34A7C"] } ] },
   { id:"glass", name:"Stained Glass", desc:"The logo sits in a glowing rose window, with sweeping colored light and flickering candles.", colors:[{ swatches:["#F4EEE3","#B3263F","#2F56B0","#E8B23C"] }] },
+  { id:"amalfi", name:"Amalfi Coast", desc:"A lemon wreath around the logo, a pastel village above the sea, sailboats, bougainvillea and painted tiles.", colors:[{ swatches:["#FDF8EA","#1666A0","#F4C531","#D81E78"] }] },
   { id:"autumn", name:"Autumn Harvest", desc:"A leaf wreath around the logo, falling leaves, pumpkins, swaying wheat and lanterns.", colors:[{ swatches:["#FAF1E1","#A6431F","#E09A33","#2D1622"] }] },
-  { id:"starry", name:"Starry Night", desc:"The logo is a glowing moon over a chapel on the hill, with shooting stars and fireflies.", colors:[{ swatches:["#13122C","#2D2D6B","#F2CB69","#F4F0FF"] }] },
+  { id:"starry", name:"Starry Night", desc:"After Van Gogh: a moving painted sky with the logo as the moon, a cypress and a sleeping village.", colors:[{ swatches:["#132A57","#3B74B4","#A8C9D6","#F7CB4D"] }] },
   { id:"watercolor", name:"Watercolor Studio", desc:"Fresh paint blooms around the logo and down the page, ending at a paint box.", colors:[{ swatches:["#5B9BD0","#E98CA5","#F6C755","#9684CF"] }] },
   { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look. No moving effects.", colors:[{ swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] }] },
   { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones. No moving effects.", colors:[{ swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] }] }
