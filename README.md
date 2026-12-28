@@ -28,7 +28,12 @@ to make it real.
 ├── assets/logo.jpg          your logo
 ├── supabase/
 │   ├── schema.sql            database setup — run this first
-│   └── seed.sql               optional: a few starter products
+│   ├── theme_settings.sql, payments_setup.sql, features_update.sql,
+│   │   security_and_options.sql   run after schema.sql, in this order
+│   ├── functions/             Stripe checkout and order recording
+│   └── seed.sql               optional: a few starter products (run before
+│                              security_and_options.sql)
+├── GO-LIVE.md               steps for publishing the latest update
 └── README.md                 this file
 ```
 
@@ -144,24 +149,24 @@ build command needed).
 **Fully working once connected to Supabase:**
 - Product catalog, with photos she uploads from the admin dashboard
 - Cart (saved in the browser, survives a refresh)
-- Order capture — orders are saved to the database and show up in the admin
+- Orders — saved once Stripe confirms payment, and shown in the admin
   dashboard, with a status she can update (placed → shipped → completed)
 - Reviews — customers can post them, she can hide or delete them
 - Contact form + chat widget messages — land in her admin inbox
 - Newsletter signups — collected in a table she can copy out
 
-**Still placeholders, by design — these need extra services to make real:**
-- **Payments.** No payment processor is connected, so "placing an order"
-  doesn't charge a card. Adding real payments (e.g. Stripe) is a solid next
-  step once she's ready to sell live — it needs a Stripe account and a small
-  bit of server-side code (a Supabase Edge Function) to handle payments securely.
-- **Emailed replies.** Replies she writes in the admin Messages tab are saved
-  to the database but not emailed to the customer. Real email needs an email
-  service (e.g. Resend, Postmark) hooked up through a Supabase Edge Function.
-- **Customer accounts.** There's a sign-up/log-in page on the public site,
-  but it's a visual placeholder — carts already persist per-browser without
-  it. Wiring it to real Supabase accounts (with order history) is a
-  reasonable future add-on.
+- Payments through Stripe Checkout. Prices, extras, stock and shipping are
+  checked on the server, so shoppers can't change what they pay
+- Stock counts, which go down when an order is paid
+- Custom boxes on each item (dropdowns, text, checkboxes, extra charges)
+- Flat-rate shipping, set in the admin Checkout tab, with an optional free-over amount
+- A switch in the Checkout tab that pauses payments
+
+**Not built yet:**
+- **Sales tax.** None is charged. Stripe Tax can add it.
+- **Automatic emails.** Order alerts and replies aren't emailed by the site.
+  "Reply by email" in Messages opens your own email app.
+- **Customer accounts.** Shoppers check out as guests.
 
 ---
 

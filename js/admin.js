@@ -28,7 +28,7 @@ let toastTimer;
 function showToast(msg, isError=false){
   clearTimeout(toastTimer);
   toastEl.style.background = isError ? "#9A3B2A" : "var(--ink)";
-  toastEl.innerHTML = `<span>${msg}</span>`;
+  toastEl.textContent = msg;
   toastEl.classList.add("show");
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
@@ -110,7 +110,7 @@ function loadEverything(){
   loadMessages();
   loadReviews();
   loadNewsletter();
-  loadThemeSetting();
+  loadSiteSettings();
 }
 
 /* ============================================================
@@ -143,12 +143,12 @@ function renderProductsTable(){
       <td>
         <div class="row-name">
           ${p.image_url
-            ? `<img class="thumb" src="${p.image_url}" alt="">`
+            ? `<img class="thumb" src="${escapeHtml(p.image_url)}" alt="">`
             : `<div class="thumb-fallback"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.3"><circle cx="12" cy="12" r="9"/></svg></div>`}
           ${escapeHtml(p.name)}
         </div>
       </td>
-      <td>${CATEGORY_LABEL[p.category] || p.category}</td>
+      <td>${escapeHtml(CATEGORY_LABEL[p.category] || p.category)}</td>
       <td>$${Number(p.price).toFixed(2)}</td>
       <td>${stockCell}</td>
       <td><span class="pill ${p.is_active ? "active" : "inactive"}">${p.is_active ? "Active" : "Hidden"}</span></td>
@@ -202,13 +202,12 @@ function openProductForm(product=null){
   document.getElementById("pfTag").value = product ? (product.tag || "") : "";
   document.getElementById("pfActive").value = product ? String(product.is_active) : "true";
   document.getElementById("pfStock").value = (product && product.stock_quantity !== null && product.stock_quantity !== undefined) ? product.stock_quantity : "";
-  document.getElementById("pfRope").value = product && product.rope_colors ? product.rope_colors.join(", ") : "";
-  document.getElementById("pfCharms").value = product && product.charms ? product.charms.join(", ") : "";
-  document.getElementById("pfSizes").value = product && product.sizes ? product.sizes.join(", ") : "";
+  boxes = product ? structuredClone(product.custom_fields || []) : standardBoxes("catholic");
+  renderBoxes();
   pfExistingImageUrl = product ? product.image_url : null;
   pfImageFile.value = "";
   pfImagePreview.innerHTML = pfExistingImageUrl
-    ? `<img src="${pfExistingImageUrl}" alt="">`
+    ? `<img src="${escapeHtml(pfExistingImageUrl)}" alt="">`
     : `<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.3"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-4 4-3-3-5 5"/></svg>`;
   productForm.scrollIntoView({ behavior:"smooth", block:"start" });
 }
@@ -236,8 +235,124 @@ async function uploadProductImage(file){
   return data.publicUrl;
 }
 
-function splitList(str){
-  return str.split(",").map(s => s.trim()).filter(Boolean);
+/* ---------------- CUSTOM BOXES ----------------
+   What shoppers fill in on this item: dropdowns, text boxes and
+   checkboxes. `boxes` is the list being edited; it's saved to the
+   product's custom_fields. */
+let boxes = [];
+const boxList = document.getElementById("boxList");
+const BOX_TYPES = { select:"Dropdown (pick one)", text:"Text box (they type)", checkbox:"Checkbox (yes / no)" };
+const newBoxId = () => "b" + Math.random().toString(36).slice(2,10);
+
+function standardBoxes(category){
+  const pick = (label, ...choices) => ({ id:newBoxId(), label, type:"select", required:true, choices:choices.map(c => ({ label:c, price:0 })) });
+  const text = (label, max_length) => ({ id:newBoxId(), label, type:"text", required:false, max_length, price:0 });
+  if(category === "watercolor") return [ pick("Size","5×7 Print","8×10 Print","Notecard"), text("Add a name or verse", 40) ];
+  return [
+    pick("Rope color","Natural","Black","Navy","Blush Pink","Multi-color"),
+    pick("Charm","As shown","Cross","Initial Charm","No Charm"),
+    pick("Wrist size","Child","Youth","Adult","Adult XL"),
+    text("Personalize with a name", 20)
+  ];
+}
+
+function renderBoxes(){
+  const price = (v, attrs) => `<input class="field" type="number" min="0" step="0.01" placeholder="+ $0.00" aria-label="Extra charge" value="${Number(v) || ""}" ${attrs}>`;
+  boxList.innerHTML = boxes.length ? boxes.map((b, i) => `
+    <div class="box-card" data-box="${i}">
+      <div class="box-row">
+        <div><label class="field-label" for="boxLabel${i}">Box title</label>
+          <input class="field" id="boxLabel${i}" data-set="label" maxlength="60" value="${escapeHtml(b.label)}" placeholder="e.g. School name"></div>
+        <div><label class="field-label" for="boxType${i}">Kind</label>
+          <select class="field" id="boxType${i}" data-set="type">
+            ${Object.entries(BOX_TYPES).map(([k,v]) => `<option value="${k}" ${k===b.type?"selected":""}>${v}</option>`).join("")}
+          </select></div>
+      </div>
+      <div class="box-extra">
+      ${b.type === "select" ? `
+        <span class="field-label">Choices, and any extra charge</span>
+        ${(b.choices || []).map((c, n) => `
+          <div class="box-choice" data-choice="${n}">
+            <input class="field" data-set-choice="label" maxlength="80" value="${escapeHtml(c.label)}" placeholder="Choice" aria-label="Choice">
+            ${price(c.price, 'data-set-choice="price"')}
+            <button type="button" class="link-btn" data-act="remove-choice">Remove</button>
+          </div>`).join("")}
+        <button type="button" class="link-btn" data-act="add-choice">+ Add a choice</button>` : `
+        <div class="box-row">
+          <div><span class="field-label">Extra charge if used</span>${price(b.price, 'data-set="price"')}</div>
+          ${b.type === "text" ? `<div><label class="field-label" for="boxMax${i}">Letter limit</label>
+            <input class="field" id="boxMax${i}" type="number" min="1" max="200" data-set="max_length" value="${Number(b.max_length) || 40}"></div>` : ""}
+        </div>`}
+      </div>
+      <div class="box-foot">
+        <label><input type="checkbox" data-set="required" ${b.required ? "checked" : ""}> Shoppers must fill this in</label>
+        <span class="row-actions">
+          <button type="button" data-act="up" ${i === 0 ? "disabled" : ""}>Move up</button>
+          <button type="button" data-act="remove" class="danger">Remove box</button>
+        </span>
+      </div>
+    </div>`).join("")
+    : `<p class="field-hint">No boxes. Shoppers can add this item straight to their cart.</p>`;
+}
+
+boxList.addEventListener("input", e => {
+  const card = e.target.closest("[data-box]");
+  if(!card) return;
+  const box = boxes[card.dataset.box];
+  const el = e.target;
+  const value = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) || 0 : el.value;
+  if(el.dataset.setChoice){
+    box.choices[el.closest("[data-choice]").dataset.choice][el.dataset.setChoice] = value;
+  } else if(el.dataset.set){
+    box[el.dataset.set] = value;
+    if(el.dataset.set === "type"){
+      if(value === "select" && !(box.choices || []).length) box.choices = [{ label:"", price:0 }];
+      renderBoxes();
+    }
+  }
+});
+boxList.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if(!btn) return;
+  const i = Number(btn.closest("[data-box]").dataset.box);
+  const act = btn.dataset.act;
+  if(act === "remove") boxes.splice(i, 1);
+  else if(act === "up") boxes.splice(i - 1, 0, boxes.splice(i, 1)[0]);
+  else if(act === "add-choice") boxes[i].choices.push({ label:"", price:0 });
+  else if(act === "remove-choice") boxes[i].choices.splice(btn.closest("[data-choice]").dataset.choice, 1);
+  renderBoxes();
+  if(act === "add-choice") boxList.querySelector(`[data-box="${i}"] [data-choice]:last-of-type input`)?.focus();
+});
+document.getElementById("addBoxBtn").addEventListener("click", () => {
+  boxes.push({ id:newBoxId(), label:"", type:"text", required:false, max_length:40, price:0 });
+  renderBoxes();
+  document.getElementById(`boxLabel${boxes.length - 1}`).focus();
+});
+document.getElementById("standardBoxesBtn").addEventListener("click", () => {
+  if(boxes.length && !confirm("Replace the boxes on this item with the standard set?")) return;
+  boxes = standardBoxes(document.getElementById("pfCategory").value);
+  renderBoxes();
+});
+
+// Tidies the boxes for saving, or throws with a message she can act on.
+function cleanBoxes(){
+  const seen = new Set();
+  return boxes.map(b => {
+    const label = b.label.trim();
+    if(!label) throw new Error("every box needs a title");
+    if(seen.has(label.toLowerCase())) throw new Error(`two boxes are both called "${label}"`);
+    seen.add(label.toLowerCase());
+    const out = { id:b.id, label, type:b.type, required:!!b.required };
+    if(b.type === "select"){
+      out.choices = b.choices.map(c => ({ label:c.label.trim(), price:Math.max(0, Number(c.price) || 0) })).filter(c => c.label);
+      if(!out.choices.length) throw new Error(`"${label}" needs at least one choice`);
+      if(new Set(out.choices.map(c => c.label)).size !== out.choices.length) throw new Error(`"${label}" has the same choice twice`);
+    } else {
+      out.price = Math.max(0, Number(b.price) || 0);
+      if(b.type === "text") out.max_length = Math.min(200, Math.max(1, Math.round(Number(b.max_length)) || 40));
+    }
+    return out;
+  });
 }
 
 productForm.addEventListener("submit", async e => {
@@ -246,12 +361,13 @@ productForm.addEventListener("submit", async e => {
   saveBtn.disabled = true; saveBtn.textContent = "Saving…";
 
   try{
+    const custom_fields = cleanBoxes();
     let imageUrl = pfExistingImageUrl;
     const file = pfImageFile.files[0];
     if(file){
+      if(file.size > 5 * 1024 * 1024) throw new Error("that photo is over 5MB");
       document.getElementById("pfUploadProgress").classList.add("show");
       imageUrl = await uploadProductImage(file);
-      document.getElementById("pfUploadProgress").classList.remove("show");
     }
 
     const stockRaw = document.getElementById("pfStock").value.trim();
@@ -263,9 +379,7 @@ productForm.addEventListener("submit", async e => {
       tag: document.getElementById("pfTag").value.trim() || null,
       is_active: document.getElementById("pfActive").value === "true",
       stock_quantity: stockRaw === "" ? null : Math.max(0, parseInt(stockRaw, 10) || 0),
-      rope_colors: splitList(document.getElementById("pfRope").value),
-      charms: splitList(document.getElementById("pfCharms").value),
-      sizes: splitList(document.getElementById("pfSizes").value),
+      custom_fields,
       image_url: imageUrl
     };
 
@@ -283,6 +397,7 @@ productForm.addEventListener("submit", async e => {
     console.error(err);
     showToast("Couldn't save product — " + (err.message || "try again"), true);
   } finally {
+    document.getElementById("pfUploadProgress").classList.remove("show");
     saveBtn.disabled = false; saveBtn.textContent = "Save Product";
   }
 });
@@ -303,20 +418,25 @@ async function loadOrders(){
   document.getElementById("statOrders").textContent = data.length;
   const tbody = document.getElementById("ordersTbody");
   const empty = document.getElementById("ordersEmpty");
+  loadStats();
   if(data.length === 0){ tbody.innerHTML = ""; empty.style.display = "block"; return; }
   empty.style.display = "none";
 
   tbody.innerHTML = data.map(o => {
-    const items = (o.order_items || []).map(i => `${escapeHtml(i.product_name)} × ${i.qty}`).join("<br>");
+    const items = (o.order_items || []).map(i => {
+      const opts = Object.entries(i.options || {}).map(([k,v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`).join("<br>");
+      return `<div style="margin-bottom:6px;">${escapeHtml(i.product_name)} × ${Number(i.qty)}${opts ? `<div class="order-opts">${opts}</div>` : ""}</div>`;
+    }).join("");
+    const shipTo = [o.address, [o.city, o.state, o.zip].filter(Boolean).join(" ")].filter(Boolean).map(escapeHtml).join("<br>");
     const giftNote = o.gift_note
       ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-soft);"><strong style="color:var(--ink);">🎁 Gift note:</strong> ${escapeHtml(o.gift_note)}</div>`
       : "";
     return `
       <tr>
         <td>${fmtDate(o.created_at)}</td>
-        <td>${escapeHtml(o.customer_name)}<br><span style="color:var(--ink-soft); font-size:12px;">${escapeHtml(o.email)}</span></td>
+        <td>${escapeHtml(o.customer_name)}<br><span style="color:var(--ink-soft); font-size:12px;">${escapeHtml(o.email)}<br>${shipTo}</span></td>
         <td style="white-space:normal; max-width:240px;">${items || "—"}${giftNote}</td>
-        <td>$${Number(o.subtotal).toFixed(2)}</td>
+        <td>$${Number(o.subtotal).toFixed(2)}${Number(o.shipping_cost) > 0 ? `<div class="order-opts">+ $${Number(o.shipping_cost).toFixed(2)} shipping</div>` : ""}</td>
         <td>
           <select class="status-select" data-id="${o.id}">
             ${["placed","shipped","completed","cancelled"].map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}
@@ -325,22 +445,24 @@ async function loadOrders(){
         <td><div class="row-actions"><button data-delete-order="${o.id}" class="danger">Delete</button></div></td>
       </tr>`;
   }).join("");
-
-  loadStats();
 }
 
 document.getElementById("ordersTbody").addEventListener("change", async e => {
   if(!e.target.classList.contains("status-select")) return;
   const { error } = await supabaseClient.from("orders").update({ status: e.target.value }).eq("id", e.target.dataset.id);
   showToast(error ? "Couldn't update order" : "Order status updated", !!error);
+  loadOrders();
 });
 
 document.getElementById("ordersTbody").addEventListener("click", async e => {
   const btn = e.target.closest("[data-delete-order]");
   if(!btn) return;
   if(!confirm("Delete this order? This can't be undone.")) return;
-  const { error } = await supabaseClient.from("orders").delete().eq("id", btn.dataset.deleteOrder);
-  showToast(error ? "Couldn't delete order" : "Order deleted");
+  // .select() returns what was really deleted. A blocked delete isn't an
+  // error, it just deletes nothing.
+  const { data, error } = await supabaseClient.from("orders").delete().eq("id", btn.dataset.deleteOrder).select("id");
+  const failed = !!error || !data.length;
+  showToast(failed ? "Couldn't delete order" : "Order deleted", failed);
   loadOrders();
 });
 
@@ -416,12 +538,13 @@ async function loadMessages(){
     <tr>
       <td>${fmtDate(m.created_at)}</td>
       <td>${escapeHtml(m.name || "Chat visitor")}${m.email ? `<br><span style="color:var(--ink-soft); font-size:12px;">${escapeHtml(m.email)}</span>` : ""}</td>
-      <td>${SOURCE_LABEL[m.source] || m.source}</td>
+      <td>${escapeHtml(SOURCE_LABEL[m.source] || m.source)}</td>
       <td style="white-space:normal; max-width:260px;">
         ${escapeHtml(m.message)}
-        ${m.reply ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:12px;"><strong>Your reply:</strong> ${escapeHtml(m.reply)}</div>` : `
+        ${m.reply ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:12px;"><strong>Your note:</strong> ${escapeHtml(m.reply)}</div>` : `
+        ${m.email ? `<div style="margin-top:10px;"><a class="link-btn" href="mailto:${encodeURIComponent(m.email).replace("%40", "@")}?subject=${encodeURIComponent("Your message to Kraftoholics")}">Reply by email</a></div>` : ""}
         <div class="reply-box">
-          <input class="field" placeholder="Write a reply (saved here, not emailed)" data-reply-for="${m.id}">
+          <input class="field" placeholder="Note what you replied (not emailed)" data-reply-for="${m.id}">
           <button class="btn ghost small" data-save-reply="${m.id}">Save</button>
         </div>`}
       </td>
@@ -433,7 +556,8 @@ async function loadMessages(){
 document.getElementById("messagesTbody").addEventListener("click", async e => {
   const readBtn = e.target.closest("[data-mark-read]");
   if(readBtn){
-    await supabaseClient.from("messages").update({ is_read:true }).eq("id", readBtn.dataset.markRead);
+    const { error } = await supabaseClient.from("messages").update({ is_read:true }).eq("id", readBtn.dataset.markRead);
+    if(error) showToast("Couldn't update message", true);
     loadMessages();
     return;
   }
@@ -444,7 +568,7 @@ document.getElementById("messagesTbody").addEventListener("click", async e => {
     const reply = input.value.trim();
     if(!reply) return;
     const { error } = await supabaseClient.from("messages").update({ reply, replied_at:new Date().toISOString(), is_read:true }).eq("id", id);
-    showToast(error ? "Couldn't save reply" : "Reply saved (not emailed — see README for adding real email replies)", !!error);
+    showToast(error ? "Couldn't save note" : "Note saved", !!error);
     loadMessages();
   }
 });
@@ -482,15 +606,16 @@ document.getElementById("reviewsTbody").addEventListener("click", async e => {
   const toggleBtn = e.target.closest("[data-toggle-review]");
   if(toggleBtn){
     const approved = toggleBtn.dataset.approved === "true";
-    await supabaseClient.from("reviews").update({ approved: !approved }).eq("id", toggleBtn.dataset.toggleReview);
+    const { error } = await supabaseClient.from("reviews").update({ approved: !approved }).eq("id", toggleBtn.dataset.toggleReview);
+    if(error) showToast("Couldn't update review", true);
     loadReviews();
     return;
   }
   const delBtn = e.target.closest("[data-delete-review]");
   if(delBtn){
     if(!confirm("Delete this review?")) return;
-    await supabaseClient.from("reviews").delete().eq("id", delBtn.dataset.deleteReview);
-    showToast("Review deleted");
+    const { error } = await supabaseClient.from("reviews").delete().eq("id", delBtn.dataset.deleteReview);
+    showToast(error ? "Couldn't delete review" : "Review deleted", !!error);
     loadReviews();
   }
 });
@@ -551,10 +676,15 @@ document.getElementById("themeGrid").addEventListener("click", e => {
   renderThemeGrid();
 });
 
-async function loadThemeSetting(){
-  const { data, error } = await supabaseClient.from("site_settings").select("theme").eq("id", 1).single();
-  if(!error && data && data.theme){ currentTheme = data.theme; savedTheme = data.theme; }
+async function loadSiteSettings(){
+  const { data, error } = await supabaseClient.from("site_settings").select("*").eq("id", 1).single();
+  if(error || !data){ showToast("Couldn't load site settings", true); renderThemeGrid(); return; }
+  if(data.theme){ currentTheme = data.theme; savedTheme = data.theme; }
   renderThemeGrid();
+  paymentsOn = data.payments_enabled !== false;
+  renderPaymentsSwitch();
+  document.getElementById("shipFlat").value = Number(data.shipping_flat || 0).toFixed(2);
+  document.getElementById("shipFreeOver").value = data.free_shipping_over ? Number(data.free_shipping_over).toFixed(2) : "";
 }
 
 document.getElementById("saveThemeBtn").addEventListener("click", async () => {
@@ -569,6 +699,51 @@ document.getElementById("saveThemeBtn").addEventListener("click", async () => {
   savedTheme = currentTheme;
   renderThemeGrid();
   showToast("Theme saved — live on the site now");
+});
+
+/* ============================================================
+   CHECKOUT: PAYMENTS SWITCH + SHIPPING
+============================================================ */
+let paymentsOn = true;
+function renderPaymentsSwitch(){
+  const pill = document.getElementById("payStatus");
+  pill.textContent = paymentsOn ? "On — taking orders" : "Off — checkout paused";
+  pill.className = `pill ${paymentsOn ? "active" : "unread"}`;
+  const btn = document.getElementById("payToggleBtn");
+  btn.textContent = paymentsOn ? "Turn Payments Off" : "Turn Payments On";
+  btn.disabled = false;
+  document.getElementById("pausedNotice").hidden = paymentsOn;
+}
+document.getElementById("payToggleBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("payToggleBtn");
+  const next = !paymentsOn;
+  btn.disabled = true;
+  // .select() confirms the row really changed.
+  const { data, error } = await supabaseClient
+    .from("site_settings")
+    .update({ payments_enabled: next, updated_at: new Date().toISOString() })
+    .eq("id", 1)
+    .select("payments_enabled");
+  const failed = !!error || !data.length;
+  if(!failed) paymentsOn = next;
+  renderPaymentsSwitch();
+  showToast(failed ? "Couldn't change payments, so nothing changed" : next ? "Payments are on" : "Payments are off", failed);
+});
+
+document.getElementById("shippingForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = document.getElementById("saveShippingBtn");
+  btn.disabled = true;
+  const { error } = await supabaseClient
+    .from("site_settings")
+    .update({
+      shipping_flat: Number(document.getElementById("shipFlat").value) || 0,
+      free_shipping_over: Number(document.getElementById("shipFreeOver").value) || null,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+  btn.disabled = false;
+  showToast(error ? "Couldn't save shipping" : "Shipping saved — live on the site now", !!error);
 });
 
 /* ---------------- INIT ---------------- */

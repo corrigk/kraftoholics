@@ -12,3 +12,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+
+# Supabase CLI scratch files
+supabase/.temp/

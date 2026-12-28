@@ -13,6 +13,7 @@
 
 import Stripe from "npm:stripe@17";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildOrder } from "./order.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
   apiVersion: "2024-11-20.acacia",
@@ -26,82 +27,58 @@ const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 // Stripe's server calling in. It never leaves this function.
 const supabaseAdmin = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 
 Deno.serve(async (req) => {
   const signature = req.headers.get("stripe-signature");
   const body = await req.text();
 
+  // Without a secret, signatures prove nothing, so refuse everything.
+  if (!webhookSecret || !signature) {
+    console.error("Missing webhook secret or signature");
+    return new Response("Webhook Error", { status: 400 });
+  }
+
   let event;
   try {
     event = await stripe.webhooks.constructEventAsync(
-      body,
-      signature!,
-      webhookSecret,
-      undefined,
-      cryptoProvider
+      body, signature, webhookSecret, undefined, cryptoProvider,
     );
   } catch (err) {
-    console.error("Webhook signature verification failed:", err.message);
-    return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+    console.error("Webhook signature verification failed:", err);
+    return new Response("Webhook Error", { status: 400 });
   }
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as { id: string };
+  // The second event covers slower methods like bank payments, which
+  // finish checkout first and are paid later.
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
+    try {
+      const { id } = event.data.object as { id: string };
+      const session = await stripe.checkout.sessions.retrieve(id);
 
-    // Guard against Stripe retrying the same event and creating a
-    // duplicate order.
-    const { data: existing } = await supabaseAdmin
-      .from("orders")
-      .select("id")
-      .eq("stripe_session_id", session.id)
-      .maybeSingle();
+      if (session.payment_status !== "unpaid") {
+        const lineItems = await stripe.checkout.sessions.listLineItems(id, {
+          limit: 100,
+          expand: ["data.price.product"],
+        });
+        const { order, items } = buildOrder(session, lineItems.data);
 
-    if (!existing) {
-      const full = await stripe.checkout.sessions.retrieve(session.id, {
-        expand: ["line_items"],
-      });
-
-      const details = full.customer_details;
-      const shipping = (full as any).shipping_details?.address || details?.address || {};
-
-      // Pull out the optional gift note, if the customer filled it in.
-      const giftField = (full as any).custom_fields?.find((f: any) => f.key === "gift_note");
-      const giftNote = giftField?.text?.value || null;
-
-      const { data: order, error: orderErr } = await supabaseAdmin
-        .from("orders")
-        .insert({
-          customer_name: details?.name || "Customer",
-          email: details?.email || "",
-          address: [shipping.line1, shipping.line2].filter(Boolean).join(", ") || "—",
-          city: shipping.city || "—",
-          zip: shipping.postal_code || "—",
-          subtotal: (full.amount_total ?? 0) / 100,
-          status: "placed",
-          stripe_session_id: session.id,
-          gift_note: giftNote,
-        })
-        .select()
-        .single();
-
-      if (orderErr) {
-        console.error("Order insert failed:", orderErr);
-        return new Response("Order insert failed", { status: 500 });
+        // Saves the order, items and stock change together, and skips
+        // payments that were already recorded (Stripe can repeat events).
+        const { error } = await supabaseAdmin.rpc("record_paid_order", {
+          p_order: order,
+          p_items: items,
+        });
+        if (error) throw error;
       }
-
-      const items = (full.line_items?.data || []).map((li) => ({
-        order_id: order.id,
-        product_name: li.description || "Item",
-        unit_price: (li.price?.unit_amount ?? 0) / 100,
-        qty: li.quantity || 1,
-      }));
-
-      if (items.length) {
-        const { error: itemsErr } = await supabaseAdmin.from("order_items").insert(items);
-        if (itemsErr) console.error("Order items insert failed:", itemsErr);
-      }
+    } catch (err) {
+      // A 500 makes Stripe try again later, so the order isn't lost.
+      console.error("Recording order failed:", err);
+      return new Response("Recording order failed", { status: 500 });
     }
   }
 

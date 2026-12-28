@@ -58,6 +58,10 @@
 <!-- ============ DASHBOARD ============ -->
 <main class="admin-main" id="dashboard" style="display:none;">
 
+  <div class="paused-notice" id="pausedNotice" hidden>
+    <strong>Payments are off.</strong> Shoppers can look around but can't check out. Turn them back on in the Checkout tab.
+  </div>
+
   <div class="stat-row">
     <div class="stat-card"><div class="stat-num" id="statProducts">0</div><div class="stat-label">Products</div></div>
     <div class="stat-card"><div class="stat-num" id="statOrders">0</div><div class="stat-label">Orders</div></div>
@@ -71,6 +75,7 @@
     <button class="admin-tab" data-panel="panelMessages">Messages <span class="count" id="msgTabCount">0</span></button>
     <button class="admin-tab" data-panel="panelReviews">Reviews</button>
     <button class="admin-tab" data-panel="panelNewsletter">Newsletter</button>
+    <button class="admin-tab" data-panel="panelCheckout">Checkout</button>
     <button class="admin-tab" data-panel="panelTheme">Theme</button>
     <button class="admin-tab" data-panel="panelStats">Stats</button>
   </div>
@@ -123,16 +128,13 @@
           <input class="field" id="pfStock" type="number" min="0" step="1" placeholder="Leave blank = always in stock">
         </div>
         <div class="span-2">
-          <label class="field-label" for="pfRope">Rope colors (comma-separated, bracelets only)</label>
-          <input class="field" id="pfRope" placeholder="Natural, Black, Navy, Blush Pink">
-        </div>
-        <div class="span-2">
-          <label class="field-label" for="pfCharms">Charm options (comma-separated, bracelets only)</label>
-          <input class="field" id="pfCharms" placeholder="Miraculous Medal, Cross, Dove">
-        </div>
-        <div class="span-2">
-          <label class="field-label" for="pfSizes">Sizes (comma-separated)</label>
-          <input class="field" id="pfSizes" placeholder="Child, Youth, Adult, Adult XL">
+          <span class="field-label">Boxes shoppers fill in</span>
+          <p class="field-hint" style="margin-bottom:12px;">Sizes, colors, a name to add, gift wrap: whatever this item needs. Each can add to the price.</p>
+          <div id="boxList"></div>
+          <div class="box-add">
+            <button type="button" class="btn ghost small" id="addBoxBtn">+ Add a Box</button>
+            <button type="button" class="btn ghost small" id="standardBoxesBtn">Use Standard Boxes</button>
+          </div>
         </div>
         <div class="span-2">
           <label class="field-label">Photo</label>
@@ -205,6 +207,33 @@
       <tbody id="newsletterTbody"></tbody>
     </table>
     <div class="table-empty" id="newsletterEmpty" style="display:none;">No subscribers yet.</div>
+  </section>
+
+  <!-- CHECKOUT: PAYMENTS SWITCH + SHIPPING -->
+  <section class="admin-panel" id="panelCheckout">
+    <div class="admin-panel-head"><h2>Payments</h2></div>
+    <p class="lede" style="margin-bottom:18px; max-width:520px;">Turn payments off while the site is being worked on. Shoppers can still browse and fill their cart, and they'll see a note that checkout is paused.</p>
+    <div class="pay-switch">
+      <span class="pill" id="payStatus">Checking…</span>
+      <button type="button" class="btn small" id="payToggleBtn" disabled>…</button>
+    </div>
+    <p class="field-hint" style="max-width:520px;">Anyone already on the Stripe payment page when you turn this off can still finish for about 30 minutes.</p>
+
+    <div class="admin-panel-head" style="margin-top:44px;"><h2>Shipping</h2></div>
+    <p class="lede" style="margin-bottom:24px; max-width:520px;">One flat price per order, added at checkout. Use 0 for free shipping.</p>
+    <form id="shippingForm" style="max-width:520px;">
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="shipFlat">Shipping price (USD)</label>
+          <input class="field" id="shipFlat" type="number" min="0" step="0.01" required>
+        </div>
+        <div>
+          <label class="field-label" for="shipFreeOver">Free when order is at least</label>
+          <input class="field" id="shipFreeOver" type="number" min="0" step="0.01" placeholder="Leave blank = never">
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn" id="saveShippingBtn">Save Shipping</button></div>
+    </form>
   </section>
 
   <!-- THEME -->

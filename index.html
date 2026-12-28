@@ -28,6 +28,10 @@
   Demo mode — showing sample products. <a href="https://github.com" target="_blank" rel="noopener">Connect Supabase</a> (see <code>README.md</code>) to go live with real listings, orders &amp; messages.
 </div>
 
+<div class="demo-banner" id="pausedBanner" hidden>
+  We're doing a little tidying up, so checkout is paused. You can still look around and fill your cart!
+</div>
+
 <!-- ============ NAV ============ -->
 <header class="site">
   <div class="nav">
@@ -36,19 +40,16 @@
       <div class="name">Kraftoholics<span>Craft Boutique</span></div>
     </a>
 
-    <nav class="nav-links" id="navLinks">
-      <a href="#home">Home</a>
-      <a href="#shop">Shop</a>
-      <a href="#story">Our Story</a>
-      <a href="#faq">FAQ &amp; Shipping</a>
-      <a href="#reviews">Reviews</a>
-      <a href="#contact">Contact</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#home" data-tab="home">Home</a>
+      <a href="#shop" data-tab="shop">Shop</a>
+      <a href="#story" data-tab="story">Our Story</a>
+      <a href="#faq" data-tab="faq">FAQ &amp; Shipping</a>
+      <a href="#reviews" data-tab="reviews">Reviews</a>
+      <a href="#contact" data-tab="contact">Contact</a>
     </nav>
 
     <div class="nav-actions">
-      <button class="icon-btn" id="accountNavBtn" aria-label="Account">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6.5 8-6.5s6.5 2 8 6.5"/></svg>
-      </button>
       <button class="icon-btn" id="chatNavBtn" aria-label="Message the owner">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
       </button>
@@ -66,8 +67,12 @@
   </div>
 </header>
 
+<!-- Each .view is one tab. js/main.js shows the one named in the address (#shop, #faq, ...). -->
+<main>
+<div class="view active" data-view="home">
+
 <!-- ============ HERO ============ -->
-<section id="home" class="hero wrap">
+<section class="hero wrap">
   <div>
     <div class="eyebrow">Waterproof wax bracelets &amp; hand-painted keepsakes</div>
     <h1>Little charms and blessings, <em>tied to last.</em></h1>
@@ -102,7 +107,7 @@
 </div>
 
 <!-- ============ TRUST STRIP ============ -->
-<section class="trust reveal">
+<section class="trust">
   <div class="wrap">
     <div class="trust-item">
       <div class="trust-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/></svg></div>
@@ -119,28 +124,101 @@
   </div>
 </section>
 
+<!-- ============ HOME: FEATURED + STORY TEASER ============ -->
+<section class="wrap">
+  <div class="shop-head">
+    <div class="section-head" style="margin-bottom:0;">
+      <div class="eyebrow">New In The Shop</div>
+      <h2>Fresh off the workbench</h2>
+    </div>
+    <a href="#shop" class="btn ghost small">See the Whole Shop</a>
+  </div>
+  <div class="product-grid" id="featuredGrid"></div>
+</section>
+
+<section class="story">
+  <div class="wrap">
+    <div class="story-art">
+      <img src="assets/story-family.jpg" alt="The Kraftoholics family">
+    </div>
+    <div class="story-text">
+      <div class="eyebrow">Our Story</div>
+      <h2>Made by hand, by one family.</h2>
+      <p>It started with a spool of waterproof wax cord, a box of tiny charms, and a gift that needed to be just right.</p>
+      <a href="#story" class="btn ghost">Read Our Story</a>
+    </div>
+  </div>
+</section>
+
+</div>
+
 <!-- ============ SHOP ============ -->
-<section id="shop" class="wrap reveal">
+<div class="view" data-view="shop">
+<section class="wrap">
   <div class="shop-head">
     <div class="section-head" style="margin-bottom:0;">
       <div class="eyebrow">The Shop</div>
-      <h2>Fresh off the workbench</h2>
+      <h2>The whole collection</h2>
       <p class="lede">Click into any piece for sizing, charm and color options. A rotating little collection — once a batch sells out, it's gone until the next one.</p>
     </div>
     <div class="filters" id="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="catholic">Catholic Bracelets</button>
-      <button class="filter-btn" data-filter="school">School Bracelets</button>
-      <button class="filter-btn" data-filter="custom">Custom Bracelets</button>
-      <button class="filter-btn" data-filter="watercolor">Watercolor Art</button>
+      <a class="filter-btn active" href="#shop" data-filter="all">All</a>
+      <a class="filter-btn" href="#shop/catholic" data-filter="catholic">Catholic Bracelets</a>
+      <a class="filter-btn" href="#shop/school" data-filter="school">School Bracelets</a>
+      <a class="filter-btn" href="#shop/custom" data-filter="custom">Custom Bracelets</a>
+      <a class="filter-btn" href="#shop/watercolor" data-filter="watercolor">Watercolor Art</a>
     </div>
   </div>
 
   <div class="product-grid" id="productGrid"></div>
 </section>
+</div>
+
+<!-- ============ PRODUCT DETAIL PAGE ============ -->
+<div class="view" data-view="product">
+  <div class="pd-wrap">
+    <a href="#shop" class="back-link pd-back" id="pdBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 18l-6-6 6-6"/></svg>
+      Back to Shop
+    </a>
+    <p id="pdMissing" hidden></p>
+    <div id="pdContent" hidden>
+    <div class="pd-grid">
+      <div class="pd-media" id="pdMedia"></div>
+      <form id="pdForm">
+        <span class="pd-cat" id="pdCat"></span>
+        <h1 class="pd-title" id="pdTitle"></h1>
+        <div class="pd-price" id="pdPrice"></div>
+        <div id="pdStock"></div>
+        <p class="pd-desc" id="pdDesc"></p>
+
+        <div id="pdOptions"></div>
+
+        <div class="pd-qty-row">
+          <span class="field-label" style="margin:0;">Qty</span>
+          <div class="qty-row" style="border:1px solid var(--line); padding:6px 12px;">
+            <button type="button" id="pdQtyMinus" aria-label="Fewer">−</button>
+            <span id="pdQty">1</span>
+            <button type="button" id="pdQtyPlus" aria-label="More">+</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="pdAddBtn">Add to Cart</button>
+        <p class="pd-note">Custom colors, charms or wording? Message us from the chat bubble and we'll confirm details before it ships.</p>
+      </form>
+    </div>
+
+    <div class="pd-related" id="pdRelatedWrap">
+      <h3>You might also like</h3>
+      <div class="mini-grid" id="pdRelated"></div>
+    </div>
+    </div>
+  </div>
+</div>
 
 <!-- ============ STORY ============ -->
-<section id="story" class="story reveal">
+<div class="view" data-view="story">
+<section class="story">
   <div class="wrap">
     <div class="story-art">
       <img src="assets/story-family.jpg" alt="The Kraftoholics family">
@@ -149,14 +227,17 @@
       <div class="eyebrow">Our Story</div>
       <h2>Started with a spool of wax cord and hands that wanted to create something meaningful.</h2>
       <p>Kraftoholics began with a spool of waterproof wax cord, a box of tiny charms, and a gift that needed to be just right. That one bracelet turned into requests for Confirmations, school teams and friends who just wanted something durable enough for every day and meaningful enough to keep.</p>
-      <p>The watercolor pieces came a little later — hand-painted saints, scripture and keepsake letters, for the moments a bracelet can't quite cover. Thanks for stopping by the shop — replace this paragraph with your sister's real story, in her own words.</p>
+      <p>The watercolor pieces came a little later — hand-painted saints, scripture and keepsake letters, for the moments a bracelet can't quite cover. Thanks for stopping by the shop.</p>
       <div class="story-sign">— the family behind Kraftoholics</div>
     </div>
   </div>
 </section>
 
+</div>
+
 <!-- ============ FAQ & SHIPPING ============ -->
-<section id="faq" class="wrap reveal">
+<div class="view" data-view="faq">
+<section class="wrap">
   <div class="section-head">
     <div class="eyebrow">Good to Know</div>
     <h2>FAQ &amp; shipping</h2>
@@ -190,8 +271,11 @@
   </div>
 </section>
 
+</div>
+
 <!-- ============ REVIEWS ============ -->
-<section id="reviews" class="wrap reveal">
+<div class="view" data-view="reviews">
+<section class="wrap">
   <div class="section-head">
     <div class="eyebrow">From Our Customers</div>
     <h2>Kind words from the mailbox</h2>
@@ -209,28 +293,31 @@
       <div>
         <label class="field-label">Your rating</label>
         <div class="star-picker" id="starPicker">
-          <button type="button" data-val="1"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
-          <button type="button" data-val="2"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
-          <button type="button" data-val="3"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
-          <button type="button" data-val="4"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
-          <button type="button" data-val="5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
+          <button type="button" data-val="1" aria-label="1 star"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
+          <button type="button" data-val="2" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
+          <button type="button" data-val="3" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
+          <button type="button" data-val="4" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
+          <button type="button" data-val="5" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg></button>
         </div>
       </div>
       <div>
         <label class="field-label" for="revName">Name</label>
-        <input class="field" id="revName" placeholder="Your name" required>
+        <input class="field" id="revName" maxlength="80" placeholder="Your name" required>
       </div>
       <div>
         <label class="field-label" for="revMsg">Your review</label>
-        <textarea class="field" id="revMsg" placeholder="What did you order, and how did it go?" required></textarea>
+        <textarea class="field" id="revMsg" maxlength="1000" placeholder="What did you order, and how did it go?" required></textarea>
       </div>
       <button type="submit" class="btn" style="align-self:flex-start;">Post Review</button>
     </form>
   </div>
 </section>
 
+</div>
+
 <!-- ============ CONTACT / MESSAGING ============ -->
-<section id="contact" class="contact">
+<div class="view" data-view="contact">
+<section class="contact">
   <div class="wrap">
     <div class="section-head">
       <div class="eyebrow">Get In Touch</div>
@@ -241,22 +328,22 @@
       <form class="contact-form" id="contactForm">
         <div>
           <label class="field-label" for="cName">Name</label>
-          <input class="field" id="cName" placeholder="Your name" required>
+          <input class="field" id="cName" maxlength="120" placeholder="Your name" required>
         </div>
         <div>
           <label class="field-label" for="cEmail">Email</label>
-          <input class="field" id="cEmail" type="email" placeholder="you@example.com" required>
+          <input class="field" id="cEmail" type="email" maxlength="254" placeholder="you@example.com" required>
         </div>
         <div>
           <label class="field-label" for="cMsg">Message</label>
-          <textarea class="field" id="cMsg" placeholder="How can we help?" required></textarea>
+          <textarea class="field" id="cMsg" maxlength="2000" placeholder="How can we help?" required></textarea>
         </div>
         <button type="submit" class="btn" style="align-self:flex-start;">Send Message</button>
       </form>
       <div class="contact-info">
         <div class="contact-info-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg>
-          <div><h4>Email</h4><p>kraftoholics.boutique@gmail.com</p></div>
+          <div><h4>Email</h4><p><a href="mailto:kraftoholics.boutique@gmail.com">kraftoholics.boutique@gmail.com</a></p></div>
         </div>
         <div class="contact-info-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.4-9.5 9-9.5 9z"/></svg>
@@ -271,12 +358,15 @@
   </div>
 </section>
 
+</div>
+</main>
+
 <!-- ============ NEWSLETTER ============ -->
 <section class="newsletter">
   <div class="wrap">
     <h3>Get first look at new drops &amp; restocks.</h3>
     <form class="news-form" id="newsForm">
-      <input class="field" type="email" id="newsEmail" placeholder="you@example.com" required>
+      <input class="field" type="email" id="newsEmail" maxlength="254" aria-label="Email address" placeholder="you@example.com" required>
       <button class="btn" type="submit">Subscribe</button>
     </form>
   </div>
@@ -292,19 +382,17 @@
           <div class="name">Kraftoholics<span>Craft Boutique</span></div>
         </a>
         <p>Waterproof wax rope bracelets and hand-painted watercolor keepsakes — made in small batches, packed with care.</p>
-        <div class="foot-social">
-          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></a>
-          <a href="#" aria-label="Pinterest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M9 17c1-3 1.5-6 2-9M12 13a3 3 0 1 0-3-4"/></svg></a>
-          <a href="#" aria-label="Etsy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3h9M6 3v18M6 12h7M6 21h9"/></svg></a>
-        </div>
+        <!-- Social icons: add real links here once the shop has them, e.g.
+        <div class="foot-social"><a href="https://instagram.com/...">...</a></div> -->
       </div>
       <div class="foot-col">
         <h5>Shop</h5>
         <ul>
           <li><a href="#shop">All Products</a></li>
-          <li><a href="#shop">Catholic Bracelets</a></li>
-          <li><a href="#shop">School Bracelets</a></li>
-          <li><a href="#shop">Watercolor Art</a></li>
+          <li><a href="#shop/catholic">Catholic Bracelets</a></li>
+          <li><a href="#shop/school">School Bracelets</a></li>
+          <li><a href="#shop/custom">Custom Bracelets</a></li>
+          <li><a href="#shop/watercolor">Watercolor Art</a></li>
         </ul>
       </div>
       <div class="foot-col">
@@ -320,9 +408,8 @@
       <div class="foot-col">
         <h5>Say Hello</h5>
         <ul>
-          <li><a href="#">kraftoholics.boutique@gmail.com</a></li>
+          <li><a href="mailto:kraftoholics.boutique@gmail.com">kraftoholics.boutique@gmail.com</a></li>
           <li><a href="#contact">Send a message</a></li>
-          <li><a href="#" id="footAccountLink">My Account</a></li>
         </ul>
       </div>
     </div>
@@ -339,24 +426,26 @@
 <aside class="drawer" id="cartDrawer" aria-label="Shopping cart">
   <div class="drawer-head">
     <h3>Your Cart</h3>
-    <button class="drawer-close" id="drawerClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="drawer-close" id="drawerClose" aria-label="Close cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
   <div class="drawer-foot" id="drawerFoot" style="display:none;">
     <div class="subtotal-row"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
     <button class="btn" id="checkoutBtn">Checkout</button>
-    <p class="drawer-note">Shipping &amp; taxes calculated at checkout</p>
+    <p class="drawer-note" id="shippingNote">Shipping shown at checkout</p>
   </div>
 </aside>
 
 <!-- ============ CHECKOUT MODAL — hands off to Stripe Checkout ============ -->
 <div class="modal" id="checkoutModal">
   <div class="modal-panel">
-    <button class="modal-close" id="modalClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="modal-close" id="modalClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 
     <h3 style="font-size:22px;">Your order</h3>
     <div id="modalCartList" style="margin:18px 0;"></div>
-    <div class="subtotal-row"><span>Subtotal</span><span id="modalSubtotal">$0.00</span></div>
+    <div class="modal-line"><span>Subtotal</span><span id="modalSubtotal">$0.00</span></div>
+    <div class="modal-line" id="modalShippingRow"><span>Shipping</span><span id="modalShipping"></span></div>
+    <div class="subtotal-row"><span>Total</span><span id="modalTotal">$0.00</span></div>
     <button class="btn" style="width:100%; margin-top:14px;" id="payBtn">Continue to Payment</button>
     <p class="pd-note" style="margin-top:14px; text-align:center;">You'll enter shipping &amp; card details on Stripe's secure checkout page.</p>
   </div>
@@ -375,97 +464,13 @@
     </div>
   </div>
   <div class="chat-body" id="chatBody"></div>
-  <div class="chat-input-row">
-    <input type="text" id="chatInput" placeholder="Type a message…">
-    <button id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
-  </div>
-</div>
-
-<!-- ============ PRODUCT DETAIL PAGE ============ -->
-<div class="page-overlay" id="productPage">
-  <div class="overlay-nav">
-    <a href="#shop" class="back-link" id="pdBack">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 18l-6-6 6-6"/></svg>
-      Back to Shop
-    </a>
-    <button class="overlay-close" id="pdClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="pd-wrap">
-    <div class="pd-grid">
-      <div class="pd-media" id="pdMedia"></div>
-      <div>
-        <span class="pd-cat" id="pdCat"></span>
-        <h1 class="pd-title" id="pdTitle"></h1>
-        <div class="pd-price" id="pdPrice"></div>
-        <div id="pdStock"></div>
-        <p class="pd-desc" id="pdDesc"></p>
-
-        <div id="pdOptions"></div>
-
-        <div class="pd-qty-row">
-          <label class="field-label" style="margin:0;">Qty</label>
-          <div class="qty-row" style="border:1px solid var(--line); padding:6px 12px;">
-            <button id="pdQtyMinus">−</button>
-            <span id="pdQty">1</span>
-            <button id="pdQtyPlus">+</button>
-          </div>
-        </div>
-
-        <button class="btn" id="pdAddBtn">Add to Cart</button>
-        <p class="pd-note">Custom colors, charms or wording? Message us from the chat bubble and we'll confirm details before it ships.</p>
-      </div>
+  <form class="chat-form" id="chatForm">
+    <input type="email" class="chat-email" id="chatEmail" maxlength="254" placeholder="Your email, so we can reply" aria-label="Your email" required>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" maxlength="2000" placeholder="Type a message…" aria-label="Message" required>
+      <button type="submit" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
     </div>
-
-    <div class="pd-related">
-      <h3>You might also like</h3>
-      <div class="mini-grid" id="pdRelated"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ ACCOUNT PAGE ============ -->
-<div class="page-overlay" id="accountPage">
-  <div class="overlay-nav">
-    <a href="#home" class="back-link" id="acctBack">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 18l-6-6 6-6"/></svg>
-      Back to Site
-    </a>
-    <button class="overlay-close" id="acctClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="account-wrap">
-    <h2 style="text-align:center; font-size:26px;">Welcome to Kraftoholics</h2>
-    <p class="lede" style="text-align:center; margin:0 auto 30px; font-size:14px;">Sign in or create an account to save your cart and track orders.</p>
-
-    <div class="account-tabs">
-      <button class="account-tab active" id="tabSignup">Sign Up</button>
-      <button class="account-tab" id="tabLogin">Log In</button>
-    </div>
-
-    <form class="account-form" id="accountForm">
-      <div id="signupOnlyName">
-        <label class="field-label" for="acctName">Name</label>
-        <input class="field" id="acctName" placeholder="Your name">
-      </div>
-      <div>
-        <label class="field-label" for="acctEmail">Email</label>
-        <input class="field" id="acctEmail" type="email" placeholder="you@example.com" required>
-      </div>
-      <div>
-        <label class="field-label" for="acctPass">Password</label>
-        <input class="field" id="acctPass" type="password" placeholder="••••••••" required>
-      </div>
-      <div id="signupOnlyConfirm">
-        <label class="field-label" for="acctConfirm">Confirm password</label>
-        <input class="field" id="acctConfirm" type="password" placeholder="••••••••">
-      </div>
-      <label class="account-check">
-        <input type="checkbox" id="acctNewsletter" checked>
-        Sign me up for new-drop emails too
-      </label>
-      <button type="submit" class="btn" id="acctSubmitBtn" style="width:100%;">Create Account</button>
-    </form>
-    <p class="account-note">This is a template — accounts are stored in memory only. Connect Supabase Auth to enable real sign-up, login and saved carts.</p>
-  </div>
+  </form>
 </div>
 
 <!-- ============ TOAST ============ -->

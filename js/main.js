@@ -13,24 +13,14 @@ const ICONS = {
   watercolor: `<svg viewBox="0 0 64 64" fill="none" stroke="var(--ink)" stroke-width="1.4"><rect x="10" y="9" width="44" height="46" rx="1"/><path d="M19 34c4-6 10-8 14-4 2-4 8-6 12-2-4 0-6 2-7 5 5 0 8 3 9 6-6-2-10-1-13 2-2-3-5-4-8-3 1-3 0-5-3-6-2 1-3 2-4 2z" stroke-width="1"/></svg>`
 };
 const CATEGORY_LABEL = { catholic:"Catholic", school:"School Spirit", custom:"Fully Custom", watercolor:"Watercolor Art" };
-const BRACELET_CATS = ["catholic","school","custom"];
-const ROPE_COLORS = ["Natural","Black","Navy","Blush Pink","Multi-color"];
-const CHARM_OPTIONS = {
-  catholic: ["As shown","Miraculous Medal","Saint Benedict Medal","Cross","Dove"],
-  school: ["As shown","Initial Charm","Mascot Charm","No Charm"],
-  custom: ["As shown","Miraculous Medal","Cross","Initial Charm","Heart Charm","No Charm"]
-};
-const BRACELET_SIZES = ["Child","Youth","Adult","Adult XL"];
-const PRINT_SIZES = ["5×7 Print","8×10 Print","Notecard"];
-
 function productMediaHTML(p){
   if(p.image_url){
-    return `<img src="${p.image_url}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;">`;
+    return `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;">`;
   }
   return ICONS[p.category] || ICONS.custom;
 }
 function escapeHtml(str=""){
-  return str.replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
 }
 
 /* ---------------- DEMO DATA (used only when Supabase isn't configured yet) ---------------- */
@@ -54,6 +44,12 @@ const DEMO_PRODUCTS = [
   { id:"d9", name:"Hand-Lettered Scripture Print", category:"watercolor", price:24, image_url:null, tag:null,
     description:"A favorite verse, hand-painted and hand-lettered to order.", is_active:true }
 ];
+DEMO_PRODUCTS.forEach(p => {
+  p.custom_fields = [
+    { id:"size", label:"Size", type:"select", required:true, choices:(p.category === "watercolor" ? ["5×7 Print","8×10 Print"] : ["Child","Youth","Adult"]).map(label => ({ label, price:0 })) },
+    { id:"name", label:"Add a name", type:"text", required:false, max_length:20, price:2 }
+  ];
+});
 const DEMO_REVIEWS = [
   { id:"r1", name:"Marianne O.", rating:5, message:"The Miraculous Medal bracelet is beautiful, and it really doesn't come off in the shower!", created_at:new Date(Date.now()-12*86400000).toISOString() },
   { id:"r2", name:"Devon R.", rating:5, message:"Ordered five bracelets for my daughter's confirmation class and everyone loved the dove charm.", created_at:new Date(Date.now()-30*86400000).toISOString() },
@@ -62,27 +58,37 @@ const DEMO_REVIEWS = [
 
 let PRODUCTS = [];
 let REVIEWS = [];
+let SHIPPING = null;            // { flat, freeOver } once loaded
+let paymentsPaused = false;      // turned on and off in the admin dashboard
+let productsState = "loading";  // loading | ready | error
+
+const money = n => `$${Number(n).toFixed(2)}`;
+const MAX_QTY = 50;             // same limit as the checkout function
 
 /* ---------------- LOAD DATA ---------------- */
 async function loadProducts(){
   if(!IS_SUPABASE_CONFIGURED){
     PRODUCTS = DEMO_PRODUCTS;
-    renderProducts();
-    return;
-  }
-  const { data, error } = await supabaseClient
-    .from("products")
-    .select("*")
-    .eq("is_active", true)
-    .order("created_at", { ascending:false });
-
-  if(error || !data || data.length === 0){
-    console.warn("Falling back to demo products:", error);
-    PRODUCTS = DEMO_PRODUCTS;
+    productsState = "ready";
   } else {
-    PRODUCTS = data;
+    const { data, error } = await supabaseClient
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending:false });
+    if(error) console.error("Couldn't load products:", error);
+    PRODUCTS = data || [];
+    productsState = error ? "error" : "ready";
   }
-  renderProducts();
+
+  if(productsState === "ready"){
+    // Drop anything that has since been removed from the shop.
+    const kept = cart.filter(i => findProduct(i.id));
+    if(kept.length !== cart.length){ cart = kept; saveCart(); }
+  }
+  renderCart();
+  renderFeatured();
+  showRoute();
 }
 
 async function loadReviews(){
@@ -96,9 +102,9 @@ async function loadReviews(){
     .select("*")
     .eq("approved", true)
     .order("created_at", { ascending:false })
-    .limit(6);
-
-  REVIEWS = (!error && data && data.length) ? data : DEMO_REVIEWS;
+    .limit(12);
+  if(error) console.error("Couldn't load reviews:", error);
+  REVIEWS = data || [];
   renderReviews();
 }
 
@@ -112,69 +118,102 @@ function timeAgo(iso){
   return months === 1 ? "1 month ago" : `${months} months ago`;
 }
 
-/* ---------------- RENDER PRODUCTS ---------------- */
-const productGrid = document.getElementById("productGrid");
+/* ---------------- PRODUCT HELPERS ---------------- */
 function findProduct(id){ return PRODUCTS.find(p => String(p.id) === String(id)); }
+function fieldsOf(p){ return Array.isArray(p.custom_fields) ? p.custom_fields : []; }
+function tracksStock(p){ return p.stock_quantity !== null && p.stock_quantity !== undefined; }
+function isSoldOut(p){ return tracksStock(p) && p.stock_quantity <= 0; }
+
+// How many more of this product can go in the cart.
+function roomFor(p){
+  const inCart = cart.filter(i => String(i.id) === String(p.id)).reduce((s,i) => s + i.qty, 0);
+  return tracksStock(p) ? Math.max(0, p.stock_quantity - inCart) : MAX_QTY;
+}
+
+// Price of one, with extras. For display only: the checkout function
+// works out the real charge from the database.
+function unitPrice(p, options={}){
+  return fieldsOf(p).reduce((sum, f) => {
+    const v = options[f.id];
+    if(!v) return sum;
+    if(f.type === "select"){
+      const choice = (f.choices || []).find(c => c.label === v);
+      return sum + (choice ? Number(choice.price) || 0 : 0);
+    }
+    return sum + (Number(f.price) || 0);
+  }, Number(p.price));
+}
+
+function formatOptions(p, options={}){
+  return fieldsOf(p)
+    .filter(f => options[f.id] && options[f.id] !== "As shown")
+    .map(f => f.type === "checkbox" ? f.label : options[f.id])
+    .join(" · ");
+}
 
 function stockBadgeHTML(p){
-  if(p.stock_quantity === null || p.stock_quantity === undefined) return "";
+  if(!tracksStock(p)) return "";
   if(p.stock_quantity <= 0) return `<div class="stock-note sold-out">Sold out</div>`;
-  if(p.stock_quantity <= 5) return `<div class="stock-note low">Only ${p.stock_quantity} left</div>`;
+  if(p.stock_quantity <= 5) return `<div class="stock-note low">Only ${Number(p.stock_quantity)} left</div>`;
   return "";
 }
-function isSoldOut(p){
-  return p.stock_quantity !== null && p.stock_quantity !== undefined && p.stock_quantity <= 0;
-}
 
-function renderProducts(filter="all"){
-  const list = PRODUCTS.filter(p => filter === "all" || p.category === filter);
-  if(list.length === 0){
-    productGrid.innerHTML = `<p style="color:var(--ink-soft); grid-column:1/-1;">No products in this category yet — check back soon.</p>`;
-    return;
-  }
-  productGrid.innerHTML = "";
-  list.forEach(p => {
-    const soldOut = isSoldOut(p);
-    const card = document.createElement("div");
-    card.className = "product-card";
-    card.dataset.id = p.id;
-    card.innerHTML = `
+/* ---------------- RENDER PRODUCTS ---------------- */
+const productGrid = document.getElementById("productGrid");
+const featuredGrid = document.getElementById("featuredGrid");
+
+function productCardHTML(p){
+  const soldOut = isSoldOut(p);
+  const hasBoxes = fieldsOf(p).length > 0;
+  const plus = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg>`;
+  const label = soldOut ? "Sold Out" : hasBoxes ? "Choose" : `${plus} Add`;
+  return `
+    <div class="product-card" data-id="${escapeHtml(String(p.id))}">
       <div class="product-media">
         ${p.tag ? `<span class="product-tag">${escapeHtml(p.tag)}</span>` : ""}
         ${productMediaHTML(p)}
       </div>
       <div class="product-body">
-        <h4>${escapeHtml(p.name)}</h4>
+        <h4><a href="#product/${escapeHtml(String(p.id))}">${escapeHtml(p.name)}</a></h4>
         <p>${escapeHtml(p.description || "")}</p>
         ${stockBadgeHTML(p)}
         <div class="product-foot">
-          <span class="price">$${Number(p.price).toFixed(2)}</span>
-          <button class="add-btn" data-id="${p.id}" ${soldOut ? "disabled" : ""}>
-            ${soldOut ? "Sold Out" : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg> Add`}
-          </button>
+          <span class="price">${money(p.price)}</span>
+          <button class="add-btn" ${soldOut ? "disabled" : ""}>${label}</button>
         </div>
-      </div>`;
-    productGrid.appendChild(card);
-  });
+      </div>
+    </div>`;
+}
+function gridMessage(text){ return `<p style="color:var(--ink-soft); grid-column:1/-1;">${text}</p>`; }
+
+function renderGrid(el, list, emptyText){
+  if(productsState === "loading") el.innerHTML = gridMessage("Loading the shop…");
+  else if(productsState === "error") el.innerHTML = gridMessage("We couldn't load the shop just now. Please refresh to try again.");
+  else el.innerHTML = list.length ? list.map(productCardHTML).join("") : gridMessage(emptyText);
+}
+function renderProducts(filter="all"){
+  renderGrid(productGrid,
+    PRODUCTS.filter(p => filter === "all" || p.category === filter),
+    "Nothing here just now. Check back soon!");
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === filter));
+}
+function renderFeatured(){
+  renderGrid(featuredGrid, PRODUCTS.filter(p => !isSoldOut(p)).slice(0,3), "New pieces are on the way. Check back soon!");
 }
 
-document.getElementById("filters").addEventListener("click", e => {
-  const btn = e.target.closest(".filter-btn");
-  if(!btn) return;
-  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  renderProducts(btn.dataset.filter);
-});
-
-productGrid.addEventListener("click", e => {
-  const btn = e.target.closest(".add-btn");
-  if(btn){ if(!btn.disabled) addToCart(btn.dataset.id); return; }
+[productGrid, featuredGrid].forEach(grid => grid.addEventListener("click", e => {
   const card = e.target.closest(".product-card");
-  if(card){ openProductPage(card.dataset.id); }
-});
+  if(!card || e.target.closest("a")) return;
+  const p = findProduct(card.dataset.id);
+  const btn = e.target.closest(".add-btn");
+  if(btn && btn.disabled) return;
+  if(btn && !fieldsOf(p).length){ addToCart(p.id); return; }
+  go(`product/${p.id}`);
+}));
 
 /* ---------------- CART (persisted to this browser via localStorage) ---------------- */
-const CART_KEY = "kh_cart_v1";
+// v2: choices are stored by box id, so carts from before that are not reused.
+const CART_KEY = "kh_cart_v2";
 function makeLineId(){ return "l" + Date.now() + Math.random().toString(36).slice(2,7); }
 
 let cart = [];
@@ -186,10 +225,6 @@ try{
 function saveCart(){
   try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch(e){ /* storage unavailable — cart just won't persist */ }
 }
-function formatOptions(options){
-  if(!options) return "";
-  return Object.entries(options).filter(([,v]) => v && v !== "As shown").map(([,v]) => v).join(" · ");
-}
 
 const cartCountEl = document.getElementById("cartCount");
 const drawer = document.getElementById("cartDrawer");
@@ -198,20 +233,35 @@ const drawerBody = document.getElementById("drawerBody");
 const drawerFoot = document.getElementById("drawerFoot");
 const subtotalEl = document.getElementById("subtotal");
 
+function cartLines(){
+  return cart.map(item => ({ item, p: findProduct(item.id) })).filter(l => l.p);
+}
+function cartSubtotal(){
+  return cartLines().reduce((s, { item, p }) => s + unitPrice(p, item.options) * item.qty, 0);
+}
+
+// Returns false if there isn't enough stock.
 function addToCart(id, qty=1, options={}){
-  const optKey = JSON.stringify(options || {});
-  const existing = cart.find(i => String(i.id) === String(id) && JSON.stringify(i.options||{}) === optKey);
-  if(existing){ existing.qty += qty; } else { cart.push({ lineId: makeLineId(), id, qty, options: options || {} }); }
+  const p = findProduct(id);
+  if(!p) return false;
+  const room = roomFor(p);
+  if(qty > room){
+    showToast(room > 0 ? `Only ${room} more available` : "That's all we have in stock", "info");
+    return false;
+  }
+  const optKey = JSON.stringify(options);
+  const existing = cart.find(i => String(i.id) === String(id) && JSON.stringify(i.options) === optKey);
+  if(existing){ existing.qty = Math.min(MAX_QTY, existing.qty + qty); }
+  else { cart.push({ lineId: makeLineId(), id, qty, options }); }
   saveCart();
   renderCart();
-  const p = findProduct(id);
-  showToast(`Added "${p ? p.name : "item"}" to cart`, "cart");
+  showToast(`Added "${p.name}" to cart`, "cart");
   openDrawer();
+  return true;
 }
 
 function renderCart(){
-  const totalQty = cart.reduce((s,i)=>s+i.qty,0);
-  cartCountEl.textContent = totalQty;
+  cartCountEl.textContent = cart.reduce((s,i)=>s+i.qty,0);
 
   if(cart.length === 0){
     drawerBody.innerHTML = `
@@ -224,44 +274,38 @@ function renderCart(){
   }
 
   drawerFoot.style.display = "block";
-  drawerBody.innerHTML = "";
-  let subtotal = 0;
-  cart.forEach(item => {
-    const p = findProduct(item.id);
-    if(!p) return;
-    subtotal += p.price * item.qty;
-    const optText = formatOptions(item.options);
-    const row = document.createElement("div");
-    row.className = "cart-item";
-    row.innerHTML = `
-      <div class="cart-item-media">${productMediaHTML(p)}</div>
-      <div class="cart-item-info">
-        <h5>${escapeHtml(p.name)}</h5>
-        ${optText ? `<div style="font-size:12px; color:var(--ink-soft); margin:-2px 0 4px;">${escapeHtml(optText)}</div>` : ""}
-        <div class="price">$${Number(p.price).toFixed(2)}</div>
-        <div class="qty-row">
-          <button class="qty-minus" data-line-id="${item.lineId}">−</button>
-          <span>${item.qty}</span>
-          <button class="qty-plus" data-line-id="${item.lineId}">+</button>
-          <button class="remove-btn" data-line-id="${item.lineId}">Remove</button>
+  drawerBody.innerHTML = cartLines().map(({ item, p }) => {
+    const optText = formatOptions(p, item.options);
+    return `
+      <div class="cart-item">
+        <div class="cart-item-media">${productMediaHTML(p)}</div>
+        <div class="cart-item-info">
+          <h5>${escapeHtml(p.name)}</h5>
+          ${optText ? `<div style="font-size:12px; color:var(--ink-soft); margin:-2px 0 4px;">${escapeHtml(optText)}</div>` : ""}
+          <div class="price">${money(unitPrice(p, item.options))}</div>
+          <div class="qty-row">
+            <button class="qty-minus" data-line-id="${escapeHtml(item.lineId)}" aria-label="Fewer">−</button>
+            <span>${Number(item.qty)}</span>
+            <button class="qty-plus" data-line-id="${escapeHtml(item.lineId)}" aria-label="More">+</button>
+            <button class="remove-btn" data-line-id="${escapeHtml(item.lineId)}">Remove</button>
+          </div>
         </div>
       </div>`;
-    drawerBody.appendChild(row);
-  });
-  subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+  }).join("");
+  subtotalEl.textContent = money(cartSubtotal());
 }
 
 drawerBody.addEventListener("click", e => {
-  const lineId = e.target.dataset.lineId;
-  if(!lineId) return;
+  const item = cart.find(i => i.lineId === e.target.dataset.lineId);
+  if(!item) return;
   if(e.target.classList.contains("qty-plus")){
-    cart.find(i=>i.lineId===lineId).qty++;
+    if(roomFor(findProduct(item.id)) < 1 || item.qty >= MAX_QTY){ showToast("That's the most we can add", "info"); return; }
+    item.qty++;
   } else if(e.target.classList.contains("qty-minus")){
-    const item = cart.find(i=>i.lineId===lineId);
     item.qty--;
-    if(item.qty<=0) cart = cart.filter(i=>i.lineId!==lineId);
+    if(item.qty <= 0) cart = cart.filter(i => i !== item);
   } else if(e.target.classList.contains("remove-btn")){
-    cart = cart.filter(i=>i.lineId!==lineId);
+    cart = cart.filter(i => i !== item);
   }
   saveCart();
   renderCart();
@@ -272,140 +316,191 @@ function closeDrawer(){ drawer.classList.remove("show"); backdrop.classList.remo
 document.getElementById("cartBtn").addEventListener("click", openDrawer);
 document.getElementById("drawerClose").addEventListener("click", closeDrawer);
 backdrop.addEventListener("click", () => { closeDrawer(); closeModal(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeDrawer(); closeModal(); } });
 
-/* ---------------- PRODUCT DETAIL PAGE ---------------- */
-const productPage = document.getElementById("productPage");
-let pdCurrentId = null;
+/* ---------------- PRODUCT PAGE ---------------- */
+const pdForm = document.getElementById("pdForm");
+let pdProduct = null;
 let pdQty = 1;
 
-function openProductPage(id){
-  closeDrawer(); closeModal();
+function priceTag(n){ return Number(n) > 0 ? ` (+${money(n)})` : ""; }
+
+// One box on the product page, as set up in the admin dashboard.
+function fieldHTML(f, i){
+  const id = `pdField${i}`;
+  const label = escapeHtml(f.label);
+  const req = f.required ? "required" : "";
+  const optional = f.required ? "" : " (optional)";
+
+  if(f.type === "checkbox"){
+    return `<div class="pd-option"><label class="pd-check"><input type="checkbox" id="${id}" data-field="${i}" ${req}> ${label}${priceTag(f.price)}</label></div>`;
+  }
+  if(f.type === "select"){
+    const choices = f.choices || [];
+    // Make shoppers pick, unless there's an obvious default.
+    const hasDefault = f.required && (choices.length === 1 || choices[0]?.label === "As shown");
+    return `<div class="pd-option"><label class="field-label" for="${id}">${label}${optional}</label>
+      <select class="field" id="${id}" data-field="${i}" ${req}>
+        ${hasDefault ? "" : `<option value="">${f.required ? "Choose one…" : "No thanks"}</option>`}
+        ${choices.map(c => `<option value="${escapeHtml(c.label)}">${escapeHtml(c.label)}${priceTag(c.price)}</option>`).join("")}
+      </select></div>`;
+  }
+  return `<div class="pd-option"><label class="field-label" for="${id}">${label}${priceTag(f.price)}${optional}</label>
+    <input class="field" id="${id}" data-field="${i}" maxlength="${Number(f.max_length) || 100}" ${req}></div>`;
+}
+
+function readOptions(){
+  const options = {};
+  pdForm.querySelectorAll("[data-field]").forEach(el => {
+    const f = fieldsOf(pdProduct)[el.dataset.field];
+    const value = f.type === "checkbox" ? el.checked : el.value.trim();
+    if(value) options[f.id] = value;
+  });
+  return options;
+}
+
+function updatePdPrice(){
+  document.getElementById("pdQty").textContent = pdQty;
+  document.getElementById("pdPrice").textContent = money(unitPrice(pdProduct, readOptions()));
+}
+
+function renderProductPage(id){
   const p = findProduct(id);
-  if(!p) return;
-  pdCurrentId = id;
+  const missing = document.getElementById("pdMissing");
+  document.getElementById("pdContent").hidden = !p;
+  missing.hidden = !!p;
+  if(!p){
+    missing.textContent = productsState === "loading" ? "Loading…"
+      : productsState === "error" ? "We couldn't load this just now. Please refresh to try again."
+      : "This piece isn't in the shop anymore.";
+    return;
+  }
+  pdProduct = p;
   pdQty = 1;
 
   document.getElementById("pdMedia").innerHTML = productMediaHTML(p);
   document.getElementById("pdCat").textContent = CATEGORY_LABEL[p.category] || p.category;
   document.getElementById("pdTitle").textContent = p.name;
-  document.getElementById("pdPrice").textContent = `$${Number(p.price).toFixed(2)}`;
   document.getElementById("pdStock").innerHTML = stockBadgeHTML(p);
   document.getElementById("pdDesc").textContent = p.description || "";
-  document.getElementById("pdQty").textContent = pdQty;
+  document.getElementById("pdOptions").innerHTML = fieldsOf(p).map(fieldHTML).join("");
 
-  const soldOut = isSoldOut(p);
   const addBtn = document.getElementById("pdAddBtn");
-  addBtn.disabled = soldOut;
-  addBtn.textContent = soldOut ? "Sold Out" : "Add to Cart";
+  addBtn.disabled = isSoldOut(p);
+  addBtn.textContent = isSoldOut(p) ? "Sold Out" : "Add to Cart";
+  updatePdPrice();
 
-  const isBracelet = BRACELET_CATS.includes(p.category);
-  const optionsEl = document.getElementById("pdOptions");
-  if(isBracelet){
-    const charmList = CHARM_OPTIONS[p.category] || CHARM_OPTIONS.custom;
-    const ropeList = (p.rope_colors && p.rope_colors.length) ? p.rope_colors : ROPE_COLORS;
-    const charms = (p.charms && p.charms.length) ? p.charms : charmList;
-    const sizes = (p.sizes && p.sizes.length) ? p.sizes : BRACELET_SIZES;
-    optionsEl.innerHTML = `
-      <div class="pd-option"><label class="field-label">Rope color</label>
-        <select class="field" data-option-label="Rope Color">${ropeList.map(c=>`<option>${escapeHtml(c)}</option>`).join("")}</select></div>
-      <div class="pd-option"><label class="field-label">Charm</label>
-        <select class="field" data-option-label="Charm">${charms.map(c=>`<option>${escapeHtml(c)}</option>`).join("")}</select></div>
-      <div class="pd-option"><label class="field-label">Wrist size</label>
-        <select class="field" data-option-label="Size">${sizes.map(c=>`<option>${escapeHtml(c)}</option>`).join("")}</select></div>
-      <div class="pd-option"><label class="field-label">Personalize with a name (optional)</label>
-        <input class="field" data-option-label="Name" maxlength="20" placeholder="e.g. Sophia"></div>`;
-  } else {
-    const sizes = (p.sizes && p.sizes.length) ? p.sizes : PRINT_SIZES;
-    optionsEl.innerHTML = `
-      <div class="pd-option"><label class="field-label">Size</label>
-        <select class="field" data-option-label="Size">${sizes.map(c=>`<option>${escapeHtml(c)}</option>`).join("")}</select></div>
-      <div class="pd-option"><label class="field-label">Add a name or verse (optional)</label>
-        <input class="field" data-option-label="Note" maxlength="40" placeholder="e.g. Philippians 4:13"></div>`;
-  }
-
-  const related = PRODUCTS.filter(x => x.category===p.category && String(x.id)!==String(p.id)).slice(0,3);
-  const relList = related.length ? related : PRODUCTS.filter(x => String(x.id)!==String(p.id)).slice(0,3);
-  document.getElementById("pdRelated").innerHTML = relList.map(r => `
-    <div class="mini-card" data-id="${r.id}">
+  const others = PRODUCTS.filter(x => x !== p);
+  const same = others.filter(x => x.category === p.category);
+  const related = (same.length ? same : others).slice(0,3);
+  document.getElementById("pdRelatedWrap").hidden = related.length === 0;
+  document.getElementById("pdRelated").innerHTML = related.map(r => `
+    <a class="mini-card" href="#product/${escapeHtml(String(r.id))}">
       <div class="mini-media">${productMediaHTML(r)}</div>
-      <div class="mini-body"><h5>${escapeHtml(r.name)}</h5><span class="price">$${Number(r.price).toFixed(2)}</span></div>
-    </div>`).join("");
-
-  productPage.classList.add("show");
-  productPage.scrollTop = 0;
-  document.body.style.overflow = "hidden";
+      <div class="mini-body"><h5>${escapeHtml(r.name)}</h5><span class="price">${money(r.price)}</span></div>
+    </a>`).join("");
 }
-function closeProductPage(){ productPage.classList.remove("show"); document.body.style.overflow = ""; }
 
-document.getElementById("pdBack").addEventListener("click", e => { e.preventDefault(); closeProductPage(); });
-document.getElementById("pdClose").addEventListener("click", closeProductPage);
-document.getElementById("pdQtyPlus").addEventListener("click", () => { pdQty++; document.getElementById("pdQty").textContent = pdQty; });
-document.getElementById("pdQtyMinus").addEventListener("click", () => { if(pdQty>1) pdQty--; document.getElementById("pdQty").textContent = pdQty; });
-document.getElementById("pdAddBtn").addEventListener("click", () => {
-  if(document.getElementById("pdAddBtn").disabled) return;
-  const options = {};
-  document.querySelectorAll("#pdOptions [data-option-label]").forEach(el => {
-    if(el.value && el.value.trim()) options[el.dataset.optionLabel] = el.value.trim();
-  });
-  addToCart(pdCurrentId, pdQty, options);
-  closeProductPage();
+pdForm.addEventListener("input", updatePdPrice);
+document.getElementById("pdQtyPlus").addEventListener("click", () => {
+  if(pdQty < Math.min(MAX_QTY, roomFor(pdProduct))) pdQty++;
+  else showToast("That's the most we can add", "info");
+  updatePdPrice();
 });
-document.getElementById("pdRelated").addEventListener("click", e => {
-  const card = e.target.closest(".mini-card");
-  if(card) openProductPage(card.dataset.id);
-});
-
-/* ---------------- ACCOUNT PAGE (placeholder — cart already persists per-browser) ---------------- */
-const accountPage = document.getElementById("accountPage");
-let acctMode = "signup";
-function openAccountPage(){ closeDrawer(); closeModal(); accountPage.classList.add("show"); accountPage.scrollTop = 0; document.body.style.overflow = "hidden"; }
-function closeAccountPage(){ accountPage.classList.remove("show"); document.body.style.overflow = ""; }
-function setAcctMode(mode){
-  acctMode = mode;
-  const isSignup = mode === "signup";
-  document.getElementById("tabSignup").classList.toggle("active", isSignup);
-  document.getElementById("tabLogin").classList.toggle("active", !isSignup);
-  document.getElementById("signupOnlyName").style.display = isSignup ? "block" : "none";
-  document.getElementById("signupOnlyConfirm").style.display = isSignup ? "block" : "none";
-  document.getElementById("acctSubmitBtn").textContent = isSignup ? "Create Account" : "Log In";
-}
-document.getElementById("accountNavBtn").addEventListener("click", openAccountPage);
-document.getElementById("footAccountLink").addEventListener("click", e => { e.preventDefault(); openAccountPage(); });
-document.getElementById("acctBack").addEventListener("click", e => { e.preventDefault(); closeAccountPage(); });
-document.getElementById("acctClose").addEventListener("click", closeAccountPage);
-document.getElementById("tabSignup").addEventListener("click", () => setAcctMode("signup"));
-document.getElementById("tabLogin").addEventListener("click", () => setAcctMode("login"));
-document.getElementById("accountForm").addEventListener("submit", e => {
+document.getElementById("pdQtyMinus").addEventListener("click", () => { if(pdQty>1) pdQty--; updatePdPrice(); });
+pdForm.addEventListener("submit", e => {
   e.preventDefault();
-  const name = document.getElementById("acctName").value.trim();
-  e.target.reset();
-  setAcctMode(acctMode);
-  closeAccountPage();
-  showToast(acctMode === "signup" ? `Welcome${name ? ", " + name : ""}! (placeholder account)` : "Logged in — placeholder only", "check");
+  if(isSoldOut(pdProduct)) return;
+  addToCart(pdProduct.id, pdQty, readOptions());
 });
 
-/* ---------------- CHECKOUT MODAL — hands off to Stripe Checkout ---------------- */
+/* ---------------- TABS ----------------
+   The part of the address after # picks what to show:
+   #shop, #shop/catholic, #product/<id>, #story, #faq, #reviews, #contact.
+   That keeps the back button, bookmarks and shared links working. */
+const TITLES = { home:"Craft Boutique", shop:"Shop", product:"Shop", story:"Our Story", faq:"FAQ & Shipping", reviews:"Reviews", contact:"Contact" };
+const navLinks = document.getElementById("navLinks");
+const scrollMemory = {};
+let currentHash = null;
+let followedLink = false;   // true = clicked a link, false = back/forward
+if("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+function go(route){ followedLink = true; location.hash = route; }
+
+function showRoute(){
+  const [name, arg] = location.hash.slice(1).split("/");
+  const view = Object.hasOwn(TITLES, name) ? name : "home";
+
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.dataset.view === view));
+  const tab = view === "product" ? "shop" : view;
+  navLinks.querySelectorAll("a").forEach(a => {
+    if(a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  navLinks.classList.remove("open");
+
+  let title = TITLES[view];
+  if(view === "shop"){
+    const filter = Object.hasOwn(CATEGORY_LABEL, arg || "") ? arg : "all";
+    renderProducts(filter);
+    // "Back to Shop" returns to the category they were browsing.
+    document.getElementById("pdBack").href = filter === "all" ? "#shop" : `#shop/${filter}`;
+  }
+  if(view === "product"){
+    renderProductPage(arg);
+    title = findProduct(arg)?.name || title;
+  }
+  document.title = `${title} — Kraftoholics`;
+}
+
+window.addEventListener("scroll", () => { if(currentHash === location.hash) scrollMemory[currentHash] = window.scrollY; }, { passive:true });
+window.addEventListener("hashchange", () => {
+  closeDrawer(); closeModal();
+  currentHash = location.hash;
+  showRoute();
+  window.scrollTo({ top: followedLink ? 0 : (scrollMemory[currentHash] || 0), behavior:"instant" });
+  followedLink = false;
+});
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if(!a) return;
+  // Clicking the tab you're already on just returns to the top.
+  if(a.hash === location.hash){ e.preventDefault(); navLinks.classList.remove("open"); window.scrollTo({ top:0 }); }
+  else followedLink = true;
+});
+document.getElementById("hamburgerBtn").addEventListener("click", () => navLinks.classList.toggle("open"));
+
+/* ---------------- CHECKOUT — hands off to Stripe Checkout ---------------- */
 const modal = document.getElementById("checkoutModal");
 
+function shippingFor(subtotal){
+  if(!SHIPPING) return null;
+  return SHIPPING.freeOver && subtotal >= SHIPPING.freeOver ? 0 : SHIPPING.flat;
+}
+function renderShippingNote(){
+  if(!SHIPPING) return;
+  document.getElementById("shippingNote").textContent =
+    SHIPPING.flat <= 0 ? "Free shipping"
+    : `Shipping ${money(SHIPPING.flat)}` + (SHIPPING.freeOver ? `, free over ${money(SHIPPING.freeOver)}` : "");
+}
+
 function renderModalCart(){
-  const modalCartList = document.getElementById("modalCartList");
-  modalCartList.innerHTML = "";
-  let subtotal = 0;
-  cart.forEach(item=>{
-    const p = findProduct(item.id);
-    if(!p) return;
-    subtotal += p.price*item.qty;
-    const optText = formatOptions(item.options);
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:8px 0;color:var(--ink-soft);";
-    row.innerHTML = `<span>${escapeHtml(p.name)}${optText ? ` <span style="opacity:.75;">(${escapeHtml(optText)})</span>` : ""} × ${item.qty}</span><span style="white-space:nowrap;">$${(p.price*item.qty).toFixed(2)}</span>`;
-    modalCartList.appendChild(row);
-  });
-  document.getElementById("modalSubtotal").textContent = `$${subtotal.toFixed(2)}`;
+  document.getElementById("modalCartList").innerHTML = cartLines().map(({ item, p }) => {
+    const optText = formatOptions(p, item.options);
+    return `<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:8px 0;color:var(--ink-soft);">
+      <span>${escapeHtml(p.name)}${optText ? ` <span style="opacity:.75;">(${escapeHtml(optText)})</span>` : ""} × ${Number(item.qty)}</span>
+      <span style="white-space:nowrap;">${money(unitPrice(p, item.options) * item.qty)}</span></div>`;
+  }).join("");
+  const subtotal = cartSubtotal();
+  const shipping = shippingFor(subtotal);
+  document.getElementById("modalSubtotal").textContent = money(subtotal);
+  document.getElementById("modalShipping").textContent = shipping === null ? "Shown at payment" : shipping === 0 ? "Free" : money(shipping);
+  document.getElementById("modalTotal").textContent = money(subtotal + (shipping || 0));
 }
 
 function openModal(){
-  if(cart.length===0){ showToast("Your cart is empty — add something first", "info"); return; }
+  if(paymentsPaused) return;
+  if(cartLines().length === 0){ showToast("Your cart is empty — add something first", "info"); return; }
   renderModalCart();
   modal.classList.add("show");
   backdrop.classList.add("show");
@@ -423,45 +518,34 @@ document.getElementById("payBtn").addEventListener("click", async () => {
   const btn = document.getElementById("payBtn");
   btn.disabled = true; btn.textContent = "Redirecting to payment…";
 
-  const items = cart.map(item => {
-    const p = findProduct(item.id);
-    return { id: p.id, name: p.name, price: p.price, qty: item.qty, options: item.options || {} };
-  });
-  // The base URL Stripe should send the customer back to (handles GitHub Pages
-  // project subpaths like username.github.io/repo/ automatically).
+  // No prices here on purpose: the checkout function looks them up.
+  const items = cartLines().map(({ item }) => ({ id: item.id, qty: item.qty, options: item.options }));
   const returnBase = window.location.href.split(/[?#]/)[0].replace(/index\.html$/, "");
 
   const { data, error } = await supabaseClient.functions.invoke("create-checkout-session", {
     body: { items, returnBase }
   });
 
+  if(data && data.url){ window.location.href = data.url; return; }
+
   btn.disabled = false; btn.textContent = "Continue to Payment";
-
-  if(error || !data || !data.url){
-    console.error(error);
-    showToast("Couldn't start checkout — try again in a moment", "info");
-    return;
-  }
-  window.location.href = data.url;
+  console.error("Checkout failed:", error);
+  let message = "Couldn't start checkout — try again in a moment";
+  try{ message = (await error.context.json()).error || message; } catch(e){ /* no details available */ }
+  showToast(message, "info", 7000);
 });
-
-// (checkout-return handling moved below — see INIT section — since it
-// calls showToast(), which isn't defined until later in this file)
 
 /* ---------------- REVIEWS ---------------- */
 const reviewsGrid = document.getElementById("reviewsGrid");
 function starSVG(){ return `<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5.2 5 1.2 7-6-3.4-6 3.4 1.2-7L2 9.5l7-1z"/></svg>`; }
 function renderReviews(){
-  reviewsGrid.innerHTML = "";
-  REVIEWS.slice(0,6).forEach(r => {
-    const card = document.createElement("div");
-    card.className = "review-card";
-    card.innerHTML = `
-      <div class="stars">${starSVG().repeat(r.rating)}</div>
+  reviewsGrid.innerHTML = REVIEWS.length ? REVIEWS.map(r => `
+    <div class="review-card">
+      <div class="stars" role="img" aria-label="${Number(r.rating)} out of 5 stars">${starSVG().repeat(r.rating)}</div>
       <p class="quote">"${escapeHtml(r.message)}"</p>
-      <div class="review-meta"><span class="who">${escapeHtml(r.name)}</span><span>${timeAgo(r.created_at)}</span></div>`;
-    reviewsGrid.appendChild(card);
-  });
+      <div class="review-meta"><span class="who">${escapeHtml(r.name)}</span><span>${timeAgo(r.created_at)}</span></div>
+    </div>`).join("")
+    : gridMessage("No reviews yet. Yours could be the first!");
 }
 
 let selectedRating = 0;
@@ -473,59 +557,62 @@ starPicker.addEventListener("click", e => {
   [...starPicker.children].forEach(b => b.classList.toggle("active", Number(b.dataset.val) <= selectedRating));
 });
 
+/* ---------------- FORMS ----------------
+   Saves a row and reports honestly whether it worked. The form is only
+   cleared on success, so nobody loses what they typed. */
+async function saveForm(form, table, row, failText){
+  if(!IS_SUPABASE_CONFIGURED) return true;
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const { error } = await supabaseClient.from(table).insert(row);
+  btn.disabled = false;
+  // 23505 = already there, which for a newsletter signup is fine.
+  if(!error || (table === "newsletter_signups" && error.code === "23505")) return true;
+  console.error(`Couldn't save to ${table}:`, error);
+  showToast(failText, "info", 6000);
+  return false;
+}
+const val = id => document.getElementById(id).value.trim();
+
 document.getElementById("reviewForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const name = document.getElementById("revName").value.trim();
-  const message = document.getElementById("revMsg").value.trim();
+  const form = e.target;
   if(!selectedRating){ showToast("Pick a star rating first", "info"); return; }
-
-  const newReview = { id:"local-"+Date.now(), name, rating:selectedRating, message, created_at:new Date().toISOString() };
-
-  if(IS_SUPABASE_CONFIGURED){
-    const { error } = await supabaseClient.from("reviews").insert({ name, rating:selectedRating, message });
-    if(error) showToast("Couldn't post review — try again later", "info");
-  }
-  REVIEWS.unshift(newReview);
+  const row = { name: val("revName"), rating: selectedRating, message: val("revMsg") };
+  if(!row.name || !row.message){ showToast("Please add your name and a few words", "info"); return; }
+  if(!await saveForm(form, "reviews", row, "Couldn't post your review — please try again")) return;
+  REVIEWS.unshift({ ...row, created_at: new Date().toISOString() });
   renderReviews();
-  e.target.reset();
+  form.reset();
   selectedRating = 0;
   [...starPicker.children].forEach(b => b.classList.remove("active"));
   showToast("Thanks for the review!", "check");
 });
 
-/* ---------------- CONTACT / NEWSLETTER ---------------- */
 document.getElementById("contactForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const name = document.getElementById("cName").value.trim();
-  const email = document.getElementById("cEmail").value.trim();
-  const message = document.getElementById("cMsg").value.trim();
-  if(IS_SUPABASE_CONFIGURED){
-    await supabaseClient.from("messages").insert({ name, email, message, source:"contact_form" });
-  }
-  e.target.reset();
-  showToast("Message sent — we'll reply within a day", "check");
+  const form = e.target;
+  const row = { name: val("cName"), email: val("cEmail"), message: val("cMsg"), source:"contact_form" };
+  if(!row.message){ showToast("Please write a message first", "info"); return; }
+  if(!await saveForm(form, "messages", row, "Couldn't send that — please try again, or email us")) return;
+  form.reset();
+  showToast("Message sent — we usually reply within a day", "check");
 });
 
 document.getElementById("newsForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const email = document.getElementById("newsEmail").value.trim();
-  if(IS_SUPABASE_CONFIGURED){
-    await supabaseClient.from("newsletter_signups").insert({ email });
-  }
-  e.target.reset();
-  showToast("Subscribed! Welcome to the shop", "check");
+  const form = e.target;
+  const row = { email: val("newsEmail").toLowerCase() };
+  if(!await saveForm(form, "newsletter_signups", row, "Couldn't sign you up — please try again")) return;
+  form.reset();
+  showToast("You're on the list!", "check");
 });
 
 /* ---------------- CHAT WIDGET ---------------- */
 const chatPanel = document.getElementById("chatPanel");
 const chatBody = document.getElementById("chatBody");
-const chatInput = document.getElementById("chatInput");
+const chatForm = document.getElementById("chatForm");
 let chatSeeded = false;
-function seedChat(){
-  if(chatSeeded) return;
-  chatSeeded = true;
-  addMsg("owner", "Hi there! \uD83D\uDC4B Thanks for stopping by Kraftoholics — anything I can help you find?");
-}
 function addMsg(who, text){
   const el = document.createElement("div");
   el.className = `msg ${who}`;
@@ -533,45 +620,27 @@ function addMsg(who, text){
   chatBody.appendChild(el);
   chatBody.scrollTop = chatBody.scrollHeight;
 }
-function addTyping(){
-  const el = document.createElement("div");
-  el.className = "msg owner typing";
-  el.id = "typingIndicator";
-  el.innerHTML = "<span></span><span></span><span></span>";
-  chatBody.appendChild(el);
-  chatBody.scrollTop = chatBody.scrollHeight;
-}
-function removeTyping(){ const el = document.getElementById("typingIndicator"); if(el) el.remove(); }
 function toggleChat(force){
   const show = force !== undefined ? force : !chatPanel.classList.contains("show");
   chatPanel.classList.toggle("show", show);
-  if(show) seedChat();
+  if(show && !chatSeeded){
+    chatSeeded = true;
+    addMsg("owner", "Hi there! \uD83D\uDC4B Leave us a note and your email, and we'll write back, usually within a day.");
+  }
 }
 document.getElementById("chatBubble").addEventListener("click", () => toggleChat());
 document.getElementById("chatNavBtn").addEventListener("click", () => toggleChat(true));
 
-const REPLIES = [
-  "Thanks for the message! I'll get back to you within a day \uD83D\uDC9B",
-  "Good question — let me check my supplies and I'll follow up shortly!",
-  "That's so sweet of you to say, thank you!",
-  "Yes, custom orders are absolutely doable — just tell me what you have in mind."
-];
-async function sendChat(){
-  const text = chatInput.value.trim();
-  if(!text) return;
-  addMsg("customer", text);
-  chatInput.value = "";
-  if(IS_SUPABASE_CONFIGURED){
-    await supabaseClient.from("messages").insert({ message:text, source:"chat_widget" });
-  }
-  addTyping();
-  setTimeout(() => {
-    removeTyping();
-    addMsg("owner", REPLIES[Math.floor(Math.random()*REPLIES.length)]);
-  }, 1100 + Math.random()*700);
-}
-document.getElementById("chatSend").addEventListener("click", sendChat);
-chatInput.addEventListener("keydown", e => { if(e.key === "Enter") sendChat(); });
+chatForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = val("chatEmail");
+  const message = val("chatInput");
+  if(!message) return;
+  if(!await saveForm(chatForm, "messages", { email, message, source:"chat_widget" }, "Couldn't send that — please try again, or email us")) return;
+  addMsg("customer", message);
+  document.getElementById("chatInput").value = "";
+  addMsg("owner", `Got it, thank you! We'll reply to ${email}.`);
+});
 
 /* ---------------- TOAST ---------------- */
 const toastEl = document.getElementById("toast");
@@ -583,50 +652,52 @@ const TOAST_ICONS = {
 let toastTimer;
 function showToast(msg, icon="check", duration=2800){
   clearTimeout(toastTimer);
-  toastEl.innerHTML = `${TOAST_ICONS[icon] || ""}<span>${msg}</span>`;
+  toastEl.innerHTML = `${TOAST_ICONS[icon] || ""}<span>${escapeHtml(msg)}</span>`;
   toastEl.classList.add("show");
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), duration);
 }
 
-/* ---------------- NAV / MISC ---------------- */
-const navLinks = document.getElementById("navLinks");
-document.getElementById("hamburgerBtn").addEventListener("click", () => navLinks.classList.toggle("open"));
-navLinks.querySelectorAll("a").forEach(a => a.addEventListener("click", () => navLinks.classList.remove("open")));
-document.getElementById("year").textContent = new Date().getFullYear();
-
-const revealEls = document.querySelectorAll(".reveal");
-const io = new IntersectionObserver(entries => {
-  entries.forEach(en => { if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
-}, { threshold:0.12 });
-revealEls.forEach(el => io.observe(el));
-
-/* ---------------- DEMO BANNER ---------------- */
-if(!IS_SUPABASE_CONFIGURED){
-  const banner = document.getElementById("demoBanner");
-  if(banner) banner.style.display = "block";
-}
-
-/* ---------------- THEME ---------------- */
+/* ---------------- SITE SETTINGS (theme + shipping) ---------------- */
 const THEME_CACHE_KEY = "kh_theme_cache";
-async function loadTheme(){
+async function loadSettings(){
   if(!IS_SUPABASE_CONFIGURED) return;
-  const { data, error } = await supabaseClient.from("site_settings").select("theme").eq("id", 1).single();
-  if(!error && data && data.theme){
+  const { data, error } = await supabaseClient.from("site_settings").select("*").eq("id", 1).single();
+  if(error || !data){ console.error("Couldn't load site settings:", error); return; }
+  if(data.theme){
     document.documentElement.setAttribute("data-theme", data.theme);
     try{ localStorage.setItem(THEME_CACHE_KEY, data.theme); } catch(e){}
   }
+  if(data.shipping_flat !== undefined){
+    SHIPPING = { flat: Number(data.shipping_flat), freeOver: data.free_shipping_over === null ? null : Number(data.free_shipping_over) };
+    renderShippingNote();
+  }
+  setPaymentsPaused(data.payments_enabled === false);
+}
+
+// Only changes what shoppers see. The checkout function does the enforcing.
+function setPaymentsPaused(paused){
+  paymentsPaused = paused;
+  document.getElementById("pausedBanner").hidden = !paused;
+  const btn = document.getElementById("checkoutBtn");
+  btn.disabled = paused;
+  btn.textContent = paused ? "Checkout Paused" : "Checkout";
+  if(paused) closeModal();
 }
 
 /* ---------------- INIT ---------------- */
-renderCart();
-loadTheme();
+document.getElementById("year").textContent = new Date().getFullYear();
+if(!IS_SUPABASE_CONFIGURED) document.getElementById("demoBanner").style.display = "block";
+
+currentHash = location.hash;
+renderFeatured();
+showRoute();
+loadSettings();
 loadProducts();
 loadReviews();
 
-// Handle a redirect back from Stripe Checkout. Runs here (not earlier in
-// the file) because it depends on showToast/cart/saveCart all being
-// defined already. The order itself is created by the stripe-webhook
-// Edge Function once Stripe confirms payment — not by this redirect.
+// Handle a redirect back from Stripe Checkout. The order itself is
+// created by the stripe-webhook Edge Function once Stripe confirms
+// payment — not by this redirect.
 (function handleCheckoutReturn(){
   const params = new URLSearchParams(window.location.search);
   const status = params.get("checkout");
@@ -634,7 +705,7 @@ loadReviews();
     cart = [];
     saveCart();
     renderCart();
-    showToast("Payment received — thank you! Check your email for a receipt.", "check", 7000);
+    showToast("Order placed — thank you!", "check", 7000);
   } else if(status === "cancelled"){
     showToast("Checkout cancelled — your cart is still here", "info", 5000);
   }
