@@ -15,7 +15,7 @@ const ICONS = {
 const CATEGORY_LABEL = { catholic:"Catholic", school:"School Spirit", custom:"Fully Custom", watercolor:"Watercolor Art" };
 function productMediaHTML(p){
   if(p.image_url){
-    return `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;">`;
+    return `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`;
   }
   return ICONS[p.category] || ICONS.custom;
 }

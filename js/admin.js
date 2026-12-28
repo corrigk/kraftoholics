@@ -226,10 +226,30 @@ pfImageFile.addEventListener("change", () => {
   reader.readAsDataURL(file);
 });
 
+// Phone photos can be 15MB or more, which makes the shop slow to load.
+// This saves a web-sized copy instead.
+const PHOTO_MAX_SIDE = 1600;
+async function shrinkPhoto(file){
+  let bitmap;
+  try{ bitmap = await createImageBitmap(file); }
+  catch(e){ throw new Error("that photo can't be read. Please use a JPG or PNG"); }
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; // JPGs have no see-through areas
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  if(!blob) throw new Error("that photo couldn't be resized");
+  return blob;
+}
+
 async function uploadProductImage(file){
-  const ext = file.name.split(".").pop().toLowerCase();
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const { error } = await supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).upload(path, file, { upsert:false });
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const { error } = await supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).upload(path, file, { upsert:false, contentType:"image/jpeg" });
   if(error) throw error;
   const { data } = supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -365,9 +385,8 @@ productForm.addEventListener("submit", async e => {
     let imageUrl = pfExistingImageUrl;
     const file = pfImageFile.files[0];
     if(file){
-      if(file.size > 5 * 1024 * 1024) throw new Error("that photo is over 5MB");
       document.getElementById("pfUploadProgress").classList.add("show");
-      imageUrl = await uploadProductImage(file);
+      imageUrl = await uploadProductImage(await shrinkPhoto(file));
     }
 
     const stockRaw = document.getElementById("pfStock").value.trim();

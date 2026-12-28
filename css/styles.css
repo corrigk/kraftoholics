@@ -288,9 +288,10 @@
     aspect-ratio:4/3.4; background:var(--blush); background:linear-gradient(160deg, var(--ochre-soft), var(--blush));
     display:flex; align-items:center; justify-content:center; position:relative;
   }
+  .product-media img{ position:absolute; inset:0; }
   .product-media svg{ width:52%; height:52%; }
   .product-tag{
-    position:absolute; top:12px; left:12px; background:var(--paper-soft);
+    z-index:1; position:absolute; top:12px; left:12px; background:var(--paper-soft);
     font-size:10px; letter-spacing:.1em; text-transform:uppercase; padding:5px 10px; color:var(--moss);
   }
   .product-body{ padding:20px 22px 22px; display:flex; flex-direction:column; gap:10px; flex:1; }
@@ -524,6 +525,7 @@
   .pd-wrap{ max-width:var(--maxw); margin:0 auto; padding:56px 32px 100px; }
   .pd-grid{ display:grid; grid-template-columns:0.9fr 1.1fr; gap:64px; }
   .pd-media{ align-self:start; background:var(--paper-soft); border:1px solid var(--line); aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; position:relative; }
+  .pd-media img{ position:absolute; inset:0; }
   .pd-media svg{ width:42%; height:42%; }
   .pd-cat{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--moss); margin-bottom:10px; display:block; }
   .pd-title{ font-size:32px; margin-bottom:10px; }
@@ -542,7 +544,8 @@
   .mini-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
   .mini-card{ background:var(--paper-soft); border:1px solid var(--line); cursor:pointer; transition:transform .25s ease; }
   .mini-card:hover{ transform:translateY(-3px); }
-  .mini-card .mini-media{ aspect-ratio:4/3.2; background:linear-gradient(160deg, var(--ochre-soft), var(--blush)); display:flex; align-items:center; justify-content:center; }
+  .mini-card .mini-media{ position:relative; aspect-ratio:4/3.2; background:linear-gradient(160deg, var(--ochre-soft), var(--blush)); display:flex; align-items:center; justify-content:center; }
+  .mini-card .mini-media img{ position:absolute; inset:0; }
   .mini-card .mini-media svg{ width:46%; height:46%; }
   .mini-card .mini-body{ padding:14px 16px; }
   .mini-card h5{ font-family:'Fraunces'; font-size:14px; font-weight:500; margin:0 0 4px; }
