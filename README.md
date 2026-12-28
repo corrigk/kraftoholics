@@ -21,16 +21,19 @@ to make it real.
 ├── index.html              the public site
 ├── admin.html               the admin dashboard (product/order/message manager)
 ├── css/styles.css           all styling for both pages
+├── css/bloom.css            the Enchanted Bloom theme
 ├── js/
 │   ├── supabaseClient.js    ← put your Supabase URL & key here (step 5)
 │   ├── main.js               public site logic
-│   └── admin.js               admin dashboard logic
-├── assets/logo.jpg          your logo
+│   ├── admin.js               admin dashboard logic
+│   └── garden.js              draws the Enchanted Bloom vines
+├── assets/                  your logo, and the flower art traced from it
 ├── supabase/
 │   ├── schema.sql            database setup — run this first
 │   ├── theme_settings.sql, payments_setup.sql, features_update.sql,
-│   │   security_and_options.sql   run after schema.sql, in this order
-│   ├── functions/             Stripe checkout and order recording
+│   │   security_and_options.sql, cancel_and_magic.sql
+│   │                          run after schema.sql, in this order
+│   ├── functions/             Stripe checkout, order recording and refunds
 │   └── seed.sql               optional: a few starter products (run before
 │                              security_and_options.sql)
 ├── GO-LIVE.md               steps for publishing the latest update

@@ -256,6 +256,7 @@ function addToCart(id, qty=1, options={}){
   saveCart();
   renderCart();
   showToast(`Added "${p.name}" to cart`, "cart");
+  document.dispatchEvent(new CustomEvent("kh:added-to-cart")); // petals, in js/garden.js
   openDrawer();
   return true;
 }
@@ -663,8 +664,14 @@ async function loadSettings(){
   if(!IS_SUPABASE_CONFIGURED) return;
   const { data, error } = await supabaseClient.from("site_settings").select("*").eq("id", 1).single();
   if(error || !data){ console.error("Couldn't load site settings:", error); return; }
-  if(data.theme){
-    document.documentElement.setAttribute("data-theme", data.theme);
+  // Only touch these when they change, so the vines don't restart.
+  if(data.theme_motion === false){ if(document.documentElement.dataset.motion !== "off") document.documentElement.dataset.motion = "off"; }
+  else delete document.documentElement.dataset.motion;
+  try{ localStorage.setItem("kh_motion_cache", data.theme_motion === false ? "off" : "on"); } catch(e){}
+  // A ?theme= preview from the dashboard wins, for this visit only.
+  const preview = new URLSearchParams(location.search).get("theme");
+  if(data.theme && !preview){
+    if(document.documentElement.dataset.theme !== data.theme) document.documentElement.dataset.theme = data.theme;
     try{ localStorage.setItem(THEME_CACHE_KEY, data.theme); } catch(e){}
   }
   if(data.shipping_flat !== undefined){

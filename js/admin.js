@@ -457,11 +457,13 @@ async function loadOrders(){
         <td style="white-space:normal; max-width:240px;">${items || "—"}${giftNote}</td>
         <td>$${Number(o.subtotal).toFixed(2)}${Number(o.shipping_cost) > 0 ? `<div class="order-opts">+ $${Number(o.shipping_cost).toFixed(2)} shipping</div>` : ""}</td>
         <td>
-          <select class="status-select" data-id="${o.id}">
-            ${["placed","shipped","completed","cancelled"].map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}
-          </select>
+          ${o.status === "cancelled"
+            ? `<span class="pill inactive">Cancelled</span>${o.refunded_at ? `<div class="order-opts" style="margin-top:6px;">Refunded ${fmtDate(o.refunded_at)}</div>` : ""}`
+            : `<select class="status-select" data-id="${o.id}">
+            ${["placed","shipped","completed"].map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}
+          </select>`}
         </td>
-        <td><div class="row-actions"><button data-delete-order="${o.id}" class="danger">Delete</button></div></td>
+        <td><div class="row-actions">${o.status === "placed" ? `<button data-cancel-order="${o.id}">Cancel</button>` : ""}<button data-delete-order="${o.id}" class="danger">Delete</button></div></td>
       </tr>`;
   }).join("");
 }
@@ -476,13 +478,39 @@ document.getElementById("ordersTbody").addEventListener("change", async e => {
 document.getElementById("ordersTbody").addEventListener("click", async e => {
   const btn = e.target.closest("[data-delete-order]");
   if(!btn) return;
-  if(!confirm("Delete this order? This can't be undone.")) return;
+  const order = ordersCache.find(o => o.id === btn.dataset.deleteOrder);
+  if(!confirm("Delete this order for good? This can't be undone."
+    + (order?.status === "placed" ? "\n\nDeleting does NOT refund the shopper or put items back in stock. To do that, press Cancel first." : ""))) return;
   // .select() returns what was really deleted. A blocked delete isn't an
   // error, it just deletes nothing.
   const { data, error } = await supabaseClient.from("orders").delete().eq("id", btn.dataset.deleteOrder).select("id");
   const failed = !!error || !data.length;
   showToast(failed ? "Couldn't delete order" : "Order deleted", failed);
   loadOrders();
+});
+
+// Refunds, restocks and marks the order cancelled, all through the
+// cancel-order function (the browser isn't allowed to do refunds).
+document.getElementById("ordersTbody").addEventListener("click", async e => {
+  const btn = e.target.closest("[data-cancel-order]");
+  if(!btn) return;
+  const o = ordersCache.find(x => x.id === btn.dataset.cancelOrder);
+  const total = Number(o.subtotal) + Number(o.shipping_cost || 0);
+  if(!confirm(`Cancel ${o.customer_name}'s order?\n\n`
+    + (o.stripe_session_id ? `• $${total.toFixed(2)} will be refunded to them\n` : "")
+    + "• The items will go back in stock\n\nThis can't be undone.")) return;
+
+  btn.disabled = true; btn.textContent = "Cancelling…";
+  const { data, error } = await supabaseClient.functions.invoke("cancel-order", { body: { orderId: o.id } });
+  let message = data?.refunded ? "Order cancelled, refunded and restocked" : "Order cancelled and restocked";
+  if(error || !data?.cancelled){
+    console.error("Cancel failed:", error);
+    message = "Couldn't cancel the order. Please refresh and try again";
+    try{ message = (await error.context.json()).error || message; } catch(err){ /* no details available */ }
+  }
+  showToast(message, !data?.cancelled);
+  loadOrders();
+  loadProducts();
 });
 
 /* ============================================================
@@ -670,6 +698,7 @@ document.getElementById("copyEmailsBtn").addEventListener("click", async () => {
    THEME
 ============================================================ */
 const THEMES = [
+  { id:"bloom", name:"Enchanted Bloom", desc:"The logo's flower grows into vines across the site, with drifting pollen and petals.", swatches:["#F4F1F8","#6B4E9B","#6F8F72","#D8A23A"] },
   { id:"classic", name:"Classic Ink", desc:"Warm paper, ink & moss — the original look.", swatches:["#F2EEE4","#4B5842","#BB9457","#262420"] },
   { id:"teal", name:"Teal Ocean", desc:"Seafoam whites, deep teal and sandy accents.", swatches:["#EAF3F3","#1E7F82","#E0A458","#1F3B3B"] },
   { id:"flowers", name:"Flowers", desc:"Blush pinks, sage green, soft petal tones.", swatches:["#FBF1F4","#5F7A56","#E48AA0","#3B2A33"] },
@@ -685,12 +714,13 @@ function renderThemeGrid(){
       <div class="theme-swatches">${t.swatches.map(c => `<span class="theme-swatch" style="background:${c}"></span>`).join("")}</div>
       <h4>${t.name} ${t.id===savedTheme ? '<span class="theme-current-pill">Live</span>' : ""}</h4>
       <p>${t.desc}</p>
+      <a class="link-btn" href="index.html?theme=${t.id}" target="_blank" rel="noopener">Preview</a>
     </div>`).join("");
 }
 
 document.getElementById("themeGrid").addEventListener("click", e => {
   const card = e.target.closest(".theme-card");
-  if(!card) return;
+  if(!card || e.target.closest("a")) return;
   currentTheme = card.dataset.themeId;
   renderThemeGrid();
 });
@@ -700,6 +730,7 @@ async function loadSiteSettings(){
   if(error || !data){ showToast("Couldn't load site settings", true); renderThemeGrid(); return; }
   if(data.theme){ currentTheme = data.theme; savedTheme = data.theme; }
   renderThemeGrid();
+  document.getElementById("themeMotion").checked = data.theme_motion !== false;
   paymentsOn = data.payments_enabled !== false;
   renderPaymentsSwitch();
   document.getElementById("shipFlat").value = Number(data.shipping_flat || 0).toFixed(2);
@@ -711,7 +742,7 @@ document.getElementById("saveThemeBtn").addEventListener("click", async () => {
   btn.disabled = true; btn.textContent = "Saving…";
   const { error } = await supabaseClient
     .from("site_settings")
-    .update({ theme: currentTheme, updated_at: new Date().toISOString() })
+    .update({ theme: currentTheme, theme_motion: document.getElementById("themeMotion").checked, updated_at: new Date().toISOString() })
     .eq("id", 1);
   btn.disabled = false; btn.textContent = "Save Theme";
   if(error){ showToast("Couldn't save theme", true); return; }

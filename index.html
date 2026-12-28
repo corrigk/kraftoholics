@@ -15,12 +15,15 @@
   // current saved theme shortly after and updates this if it's changed.
   (function(){
     try{
-      var t = localStorage.getItem("kh_theme_cache");
+      // ?theme=... is the dashboard's Preview link; it isn't saved.
+      var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("kh_theme_cache");
+      if(localStorage.getItem("kh_motion_cache") === "off") document.documentElement.setAttribute("data-motion", "off");
       if(t) document.documentElement.setAttribute("data-theme", t);
     }catch(e){}
   })();
 </script>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/bloom.css">
 </head>
 <body>
 
@@ -480,5 +483,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabaseClient.js"></script>
 <script src="js/main.js"></script>
+<script src="js/garden.js"></script>
 </body>
 </html>

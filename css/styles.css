@@ -386,7 +386,7 @@
   .contact-info{ display:flex; flex-direction:column; gap:26px; justify-content:center; }
   .contact-info-item{ display:flex; gap:16px; align-items:flex-start; }
   .contact-info-item svg{ width:22px; height:22px; flex-shrink:0; margin-top:2px; }
-  .contact-info-item h4{ font-family:'Jost'; font-size:14px; font-weight:500; margin:0 0 3px; }
+  .contact-info-item h4{ color:inherit; font-family:'Jost'; font-size:14px; font-weight:500; margin:0 0 3px; }
   .contact-info-item p{ margin:0; font-size:14px; color:rgba(251,249,244,0.75); }
 
   /* ============ NEWSLETTER ============ */

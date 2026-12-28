@@ -8,7 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script>
+  // Use the shop's saved theme straight away.
+  try{ var t = localStorage.getItem("kh_theme_cache"); if(t) document.documentElement.setAttribute("data-theme", t);
+    if(localStorage.getItem("kh_motion_cache") === "off") document.documentElement.setAttribute("data-motion", "off"); }catch(e){}
+</script>
 <link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/bloom.css">
 </head>
 <body>
 
@@ -23,5 +29,6 @@
   </div>
 </div>
 
+<script src="/js/garden.js"></script>
 </body>
 </html>
